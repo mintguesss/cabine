@@ -34,8 +34,17 @@ const SECRET = process.env.SESSION_SECRET || (fs.existsSync(secretFile) ? fs.rea
   : (() => { const s = crypto.randomBytes(32).toString('hex'); fs.writeFileSync(secretFile, s); return s; })());
 const TOKEN = crypto.createHmac('sha256', SECRET).update('closet:' + PASSWORD).digest('hex');
 const cookieOf = (req) => Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter((p) => p[0]));
-// 沒設密碼時只放行直接從本機、區網、Tailscale 連進來的；經過 Tunnel 等代理（有轉送標頭）或來自公網位址的都擋掉
-const fromOutside = (req) => !!(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']) || !isPrivateIp(req.socket.remoteAddress || '');
+// 沒設密碼時只放行從本機、區網、Tailscale 連進來的；Cloudflare Tunnel、Tailscale Funnel 或公網位址都擋掉。
+// 本機的代理（例如 `tailscale serve` 提供 HTTPS）會帶 X-Forwarded-For：只信任本機代理的轉送標頭，
+// req.ip 取的是代理自己加上、最右邊的那個位址（使用者偽造不了），它也是區網／Tailscale 位址才放行。
+const isLoopback = (ip) => /^(127\.|::1$|::ffff:127\.)/.test(ip);
+const fromOutside = (req) => {
+  if (req.headers['cf-connecting-ip'] || req.headers['tailscale-funnel-request']) return true;
+  const peer = req.socket.remoteAddress || '';
+  if (!isPrivateIp(peer)) return true;
+  if (!req.headers['x-forwarded-for']) return false;
+  return !isLoopback(peer) || !isPrivateIp(req.ip || '');
+};
 
 function authState(req) {
   if (!PASSWORD) return fromOutside(req) ? 'blocked' : 'ok';
