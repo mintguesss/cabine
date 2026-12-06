@@ -63,6 +63,13 @@ export const TERMS = {
 
 // ---------- 介面文字 ----------
 export default {
+  '安裝成 App': 'Install the app', '已經是 App 模式。': "You're using the installed app.",
+  '裝到主畫面或電腦的應用程式清單，像一般 App 一樣全螢幕打開，也能收每日通知。': 'Add it to your home screen or app list: it opens full-screen like any app and can get daily notifications.',
+  '安裝 Cabine': 'Install Cabine', '已安裝，可以從主畫面或應用程式清單打開': 'Installed. Open it from your home screen or app list',
+  '用 Safari 打開這頁，點下方的「分享」按鈕，再選「加入主畫面」。之後從主畫面的圖示打開，才能開通知。': 'Open this page in Safari, tap Share, then "Add to Home Screen". Open it from the home screen icon to turn on notifications.',
+  '用 Safari 點「分享」→「加入主畫面」就能放到主畫面；但要收通知，請改用 HTTPS 網址加入（例如 tailscale serve 的網址）。': 'In Safari, tap Share → "Add to Home Screen". For notifications, add it from an HTTPS address instead (e.g. your tailscale serve URL).',
+  '瀏覽器只讓 HTTPS 網站安裝成 App。請改用 HTTPS 網址打開（例如 Tailscale 的 tailscale serve、或 Cloudflare Tunnel），這裡就會出現安裝按鈕。': 'Browsers only install apps from HTTPS sites. Open Cabine from an HTTPS address (e.g. tailscale serve or Cloudflare Tunnel) and an Install button appears here.',
+  '如果沒有出現安裝按鈕：打開瀏覽器選單，選「安裝應用程式」或「加到主畫面」。': 'No Install button? Open the browser menu and choose "Install app" or "Add to Home Screen".',
   // 共用、導覽
   衣櫃: 'Closet', 穿搭: 'Outfits', 日誌: 'Journal', 設定: 'Settings', 新增衣物: 'Add clothes', 離線: 'Offline', 主要選單: 'Main menu', 回到衣櫃: 'Back to closet',
   '衣櫃 · Cabine': 'Cabine', 確定: 'OK', 取消: 'Cancel', 關閉: 'Close', 刪除: 'Delete', 完成: 'Done', 修改: 'Edit', 搜尋: 'Search', 更新: 'Refresh',

@@ -5,6 +5,7 @@ import { state } from '../state.js';
 import { searchCity, useCity, useLocation } from './outfits.js';
 import { bodyPhotoPanel } from '../tryon.js';
 import { notifyPanel, calendarPanel } from '../notify.js';
+import { installPanel } from '../install.js';
 import { LANGS, lang, setLang } from '../i18n.js';
 
 export function renderSettings(root, refreshStatus) {
@@ -75,6 +76,9 @@ export function renderSettings(root, refreshStatus) {
       } }, icon('map-pin', 'i-sm'), '使用目前位置'),
       h('p.note', '天氣來自 Open-Meteo（免費、免註冊），由你的瀏覽器直接查詢，只送出大約的座標。'),
     ),
+
+    h('h2.section-title', '安裝成 App'),
+    installPanel(),
 
     h('h2.section-title', '每日穿搭通知'),
     notifyPanel(() => renderSettings(root, refreshStatus)),

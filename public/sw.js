@@ -1,9 +1,9 @@
 // Service worker：介面檔案先用網路、失敗用快取；衣物圖片檔名不會變，快取優先（離線也看得到衣櫃）。
-const SHELL_CACHE = 'cabine-shell-v2';
+const SHELL_CACHE = 'cabine-shell-v3';
 const IMG_CACHE = 'cabine-images-v1';
 const SHELL = [
   './', 'index.html', 'styles.css', 'sprite.svg', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
-  'js/main.js', 'js/api.js', 'js/ui.js', 'js/state.js', 'js/editor.js', 'js/tryon.js', 'js/i18n.js', 'js/i18n/en.js', 'js/insights.js', 'js/notify.js',
+  'js/main.js', 'js/api.js', 'js/ui.js', 'js/state.js', 'js/editor.js', 'js/tryon.js', 'js/i18n.js', 'js/i18n/en.js', 'js/insights.js', 'js/notify.js', 'js/install.js',
   'js/views/closet.js', 'js/views/add.js', 'js/views/outfits.js', 'js/views/journal.js', 'js/views/settings.js', 'js/views/trip.js',
 ];
 
