@@ -47,7 +47,8 @@ export function makeTranslator(dict, terms = {}) {
       if (!m) continue;
       let out = p.out;
       p.names.forEach((n, i) => { out = out.split('{' + n + '}').join(tr(m[i + 1], depth + 1)); });
-      return out;
+      // 句首是填進去的詞（例如品項名）時，第一個字母大寫
+      return depth === 0 && p.out.startsWith('{') ? out.charAt(0).toUpperCase() + out.slice(1) : out;
     }
     const seg = segment(s, depth === 0);
     if (seg) return seg;

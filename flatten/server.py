@@ -204,6 +204,7 @@ TRYON_WORD = {
     "pajamas": "pajamas", "accessory": "accessory", "hat": "hat", "scarf": "scarf",
     "socks": "socks", "belt": "belt", "eyewear": "glasses", "gloves": "gloves",
     "tie": "necktie", "jewelry": "jewelry",
+    "open_shirt": "shirt, worn open and unbuttoned over the top",
 }
 TRYON_PROMPT = (
     "The same person from image 1, now wearing {items}. "

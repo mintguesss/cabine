@@ -71,3 +71,18 @@ test('衣櫃缺鞋子時提醒', () => {
   const gaps = wardrobeGaps(closet.filter((i) => i.category !== '鞋子'));
   assert.ok(gaps.some((g) => g.includes('鞋子')));
 });
+
+test('休閒襯衫敞開穿，自動配素色內搭', () => {
+  const withShirt = [
+    ...closet,
+    item('h1', '上衣', '古巴領短袖襯衫', '灰綠', { warmth: 1, sleeve: '短袖', pattern: '刺繡', seasons: ['春', '夏'] }),
+  ];
+  const outs = suggestOutfits(withShirt, { temp: 26, count: 6, anchorId: 'h1' });
+  assert.ok(outs.length);
+  for (const o of outs) {
+    const tops = o.itemIds.map((id) => withShirt.find((i) => i.id === id)).filter((i) => i.category === '上衣');
+    assert.equal(tops.length, 2, tops.map((t) => t.subcategory).join('+'));
+    assert.equal(tops[0].subcategory, 'T恤'); // 短袖襯衫配短袖、素色的 T 恤，排在襯衫前面（裡層）
+    assert.ok(o.reasons.some((r) => r.includes('敞開穿')), o.reasons.join(' / '));
+  }
+});
