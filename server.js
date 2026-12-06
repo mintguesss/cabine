@@ -317,7 +317,7 @@ app.post('/api/tryon', async (req, res) => {
   if (!use.length) return res.status(400).json({ error: '這套沒有可以試穿的衣物（內衣不提供試穿）' });
   const seed = Number(req.body?.seed) || 0;
   // 同一張照片＋同樣的衣服圖＋同一個種子 → 結果一樣，直接用存好的
-  const key = crypto.createHash('sha1').update(JSON.stringify([photo, use.map((i) => i.images.flat || i.images.cutout), seed])).digest('hex').slice(0, 20);
+  const key = crypto.createHash('sha1').update(JSON.stringify([photo, use.map((i) => i.images.flat || i.images.cutout), seed, 2])).digest('hex').slice(0, 20);
   const name = `tryon-${key}.jpg`;
   const file = path.join(store.IMAGE_DIR, name);
   if (!fs.existsSync(file)) {

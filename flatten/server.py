@@ -207,6 +207,7 @@ TRYON_WORD = {
 }
 TRYON_PROMPT = (
     "The same person from image 1, now wearing {items}. "
+    "The clothes the person wears in image 1 are completely replaced: no part of the original top, pants or jacket remains visible. "
     "Keep the exact face, hair, skin tone, body shape, pose, expression and background of image 1. "
     "Replace only the clothing, reproducing each garment's colors, fabric, print, text, logo and details exactly, "
     "with a natural fit and realistic folds. Photorealistic photo."
@@ -262,7 +263,12 @@ def encode_cached(prompt: str):
 
 
 def tryon_prompt(kinds: list) -> str:
-    parts = [f"the {TRYON_WORD.get(k, 'garment')} from image {i + 2}" for i, k in enumerate(kinds)]
+    # 有外套時，裡面那件明講是穿在外套底下（不然模型常留著原本的上衣當內搭）
+    def word(k):
+        if k in ("top", "thermal") and "outer" in kinds:
+            return TRYON_WORD.get(k, "top") + ", worn underneath the jacket and visible where the jacket is open"
+        return TRYON_WORD.get(k, "garment")
+    parts = [f"the {word(k)} from image {i + 2}" for i, k in enumerate(kinds)]
     items = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
     return TRYON_PROMPT.format(items=items)
 
