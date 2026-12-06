@@ -104,9 +104,11 @@ CATEGORY_PROMPT = {
 
 PROMPT = (
     "Turn this into a clean e-commerce product photo of the same {noun}, {layout}. "
-    "Neatly smoothed with no wrinkles or folds, perfectly centered, front view, "
+    "Freshly steamed and neatly smoothed: the fabric drapes naturally with only a few soft, gentle folds, "
+    "never crumpled, creased, puckered or stiff like cardboard. Perfectly centered, front view, "
     "on a plain light gray background with soft even studio lighting and a subtle shadow. "
     "Keep exactly the same type of garment, cut, collar, length, colors, fabric, texture, print, text, logo, buttons and all details. "
+    "Every print, logo and lettering stays in the same place and size, crisp, flat and legible, never wrinkled or warped. "
     "{plain}"
     "Remove any price tags, hang tags, stickers and paper labels attached to it. "
     "No person, no hanger, no mannequin, no other objects."

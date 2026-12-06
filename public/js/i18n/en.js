@@ -24,7 +24,7 @@ export const TERMS = {
   牛仔襯衫: 'chambray shirt', 夏威夷襯衫: 'Hawaiian shirt', 古巴領短袖襯衫: 'camp-collar shirt', 女衫: 'blouse', 荷葉邊蕾絲襯衫: 'ruffled lace blouse',
   水手領上衣: 'sailor-collar top', POLO衫: 'polo shirt', 橄欖球衫: 'rugby shirt', 亨利領上衣: 'henley', 背心: 'tank top', 細肩帶上衣: 'camisole',
   短版上衣: 'crop top', 露肩上衣: 'off-shoulder top', 平口上衣: 'tube top', 馬甲上衣: 'corset top', 連身衣: 'bodysuit', 毛衣: 'sweater',
-  高領毛衣: 'turtleneck', 針織背心: 'sweater vest', 帽T: 'hoodie', 大學T: 'sweatshirt', 球衣: 'jersey', 運動上衣: 'workout top',
+  高領毛衣: 'turtleneck', 高領上衣: 'turtleneck top', 高領發熱衣: 'turtleneck thermal top', 針織背心: 'sweater vest', 帽T: 'hoodie', 大學T: 'sweatshirt', 球衣: 'jersey', 運動上衣: 'workout top',
   // 下身
   牛仔褲: 'jeans', 窄管牛仔褲: 'skinny jeans', 寬版牛仔褲: 'wide-leg jeans', 刷破牛仔褲: 'ripped jeans', 長褲: 'trousers', 西裝褲: 'dress pants',
   卡其褲: 'chinos', 工裝褲: 'cargo pants', 寬褲: 'wide-leg pants', 棉質運動褲: 'sweatpants', 運動長褲: 'track pants', 縮口褲: 'joggers',
