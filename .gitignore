@@ -1,0 +1,18 @@
+node_modules/
+.env
+scripts/out-*.jpg
+
+# 個人資料：衣櫃、全身照、試穿結果
+data/
+demo-data/
+
+# 模型和 Python 環境（太大，第一次啟動或照 README 安裝時下載）
+models/
+flatten/.venv/
+flatten/cache/
+__pycache__/
+
+# 自己拍的照片只用來測試，不公開
+testdata/user/
+testdata/user-labels.json
+testdata/eval-out/

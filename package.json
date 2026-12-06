@@ -1,0 +1,41 @@
+{
+  "name": "cabine",
+  "version": "0.1.0",
+  "description": "Local-first AI wardrobe: snap your clothes, get clean product shots, outfit ideas and virtual try-on, all on your own GPU",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --test \"test/*.test.mjs\"",
+    "eval": "node --env-file-if-exists=.env scripts/eval-detect.mjs",
+    "eval:cutout": "node --env-file-if-exists=.env scripts/eval-cutout.mjs",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "keywords": [
+    "wardrobe",
+    "closet",
+    "virtual-try-on",
+    "outfit",
+    "pwa",
+    "flux",
+    "local-first",
+    "self-hosted"
+  ],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@fontsource/fraunces": "^5.3.0",
+    "@fontsource/noto-serif-tc": "^5.3.1",
+    "@huggingface/transformers": "^4.3.2",
+    "express": "^5.3.0",
+    "lucide-static": "^1.88.0",
+    "sharp": "^0.35.6",
+    "web-push": "^4.0.0",
+    "zod": "^4.6.7"
+  },
+  "private": true,
+  "allowScripts": {
+    "onnxruntime-node@1.30.0": true,
+    "protobufjs@7.6.6": true
+  }
+}

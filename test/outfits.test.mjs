@@ -1,0 +1,73 @@
+// 穿搭推薦、旅行打包、偏好學習的規則測試（不需要模型，幾毫秒跑完）。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { suggestOutfits, planTrip, buildPrefs, wardrobeGaps } from '../lib/outfits.js';
+
+const item = (id, category, subcategory, color, extra = {}) => ({
+  id, category, subcategory, name: color + subcategory, colors: [{ name: color }], pattern: '素色',
+  warmth: 2, formality: 2, seasons: ['春', '夏', '秋', '冬'], styles: ['休閒'], ...extra,
+});
+const closet = [
+  item('t1', '上衣', 'T恤', '白', { warmth: 1, sleeve: '短袖' }),
+  item('t2', '上衣', '長袖T恤', '黑', { sleeve: '長袖' }),
+  item('t3', '上衣', '毛衣', '駝色', { warmth: 4, seasons: ['秋', '冬'] }),
+  item('b1', '下身', '牛仔褲', '牛仔藍', { warmth: 3 }),
+  item('b2', '下身', '短褲', '卡其', { warmth: 1, seasons: ['夏'] }),
+  item('o1', '外套', '大衣', '炭灰', { warmth: 5, formality: 3, seasons: ['冬'] }),
+  item('o2', '外套', '牛仔外套', '牛仔藍', { warmth: 3 }),
+  item('s1', '鞋子', '休閒鞋', '白'),
+  item('s2', '鞋子', '雨靴', '黑', { warmth: 3 }),
+  item('s3', '鞋子', '涼鞋', '駝色', { warmth: 1, seasons: ['夏'] }),
+  item('g1', '包包', '草編包', '駝色', { material: '草編', seasons: ['春', '夏'] }),
+  item('g2', '包包', '後背包', '黑'),
+];
+const cats = (o) => o.itemIds.map((id) => closet.find((i) => i.id === id).subcategory);
+
+test('熱天不穿外套和毛衣', () => {
+  for (const o of suggestOutfits(closet, { temp: 32, count: 4 })) {
+    assert.ok(!cats(o).some((c) => ['大衣', '牛仔外套', '毛衣'].includes(c)), cats(o).join('+'));
+  }
+});
+
+test('冷天一定有外套，不穿涼鞋', () => {
+  for (const o of suggestOutfits(closet, { temp: 5, count: 4 })) {
+    assert.ok(cats(o).some((c) => ['大衣', '牛仔外套'].includes(c)), cats(o).join('+'));
+    assert.ok(!cats(o).includes('涼鞋'));
+  }
+});
+
+test('下雨推雨靴、不帶草編包；沒下雨不推雨靴', () => {
+  const rainy = suggestOutfits(closet, { temp: 16, rain: true, count: 3 });
+  assert.ok(rainy.every((o) => cats(o).includes('雨靴')));
+  assert.ok(rainy.every((o) => !cats(o).includes('草編包')));
+  const dry = suggestOutfits(closet, { temp: 16, count: 3 });
+  assert.ok(dry.every((o) => !cats(o).includes('雨靴')));
+});
+
+test('不喜歡的組合不會再出現', () => {
+  const [first] = suggestOutfits(closet, { temp: 22, count: 1 });
+  const prefs = buildPrefs([{ itemIds: first.itemIds, v: -1 }], []);
+  const again = suggestOutfits(closet, { temp: 22, count: 4, prefs });
+  const key = (o) => [...o.itemIds].sort().join();
+  assert.ok(!again.some((o) => key(o) === key(first)));
+});
+
+test('旅行打包：每天都有穿搭，同一件上衣不連穿', () => {
+  const days = [20, 18, 21, 19].map((temp, i) => ({ date: `2026-12-0${i + 1}`, temp }));
+  const r = planTrip(closet, { days });
+  assert.equal(r.days.length, 4);
+  r.days.forEach((d, i) => {
+    assert.ok(d.itemIds.length >= 2);
+    if (i) {
+      const top = d.itemIds.find((id) => closet.find((x) => x.id === id).category === '上衣');
+      assert.ok(!r.days[i - 1].itemIds.includes(top), `第 ${i + 1} 天連穿 ${top}`);
+    }
+  });
+  assert.ok(r.itemIds.length < closet.length, '應該比整個衣櫃少');
+  assert.ok(r.extras.some((x) => x.startsWith('內衣褲')));
+});
+
+test('衣櫃缺鞋子時提醒', () => {
+  const gaps = wardrobeGaps(closet.filter((i) => i.category !== '鞋子'));
+  assert.ok(gaps.some((g) => g.includes('鞋子')));
+});

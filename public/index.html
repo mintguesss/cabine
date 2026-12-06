@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cabine</title>
+  <meta name="description" content="拍下衣服，自動去背建立數位衣櫃，依天氣和場合推薦穿搭">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0e11" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // 主題要在畫面出來前決定，避免閃一下
+    document.documentElement.dataset.theme = localStorage.getItem('theme') || 'auto';
+  </script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <a class="wordmark" href="#/closet" aria-label="回到衣櫃">
+        <span class="wm-logo" aria-hidden="true">C</span><span class="wm-latin">Cabine</span>
+      </a>
+      <div class="topbar-right">
+        <span class="offline-pill" id="offline-pill" hidden><svg class="i"><use href="sprite.svg#i-wifi-off"/></svg>離線</span>
+        <span class="engine-pill" id="engine-pill"></span>
+      </div>
+    </header>
+
+    <main id="view" tabindex="-1"></main>
+
+    <nav class="tabbar" aria-label="主要選單">
+      <a href="#/closet" data-tab="closet"><svg class="i"><use href="sprite.svg#i-grid-2x2"/></svg><span>衣櫃</span></a>
+      <a href="#/outfits" data-tab="outfits"><svg class="i"><use href="sprite.svg#i-sparkles"/></svg><span>穿搭</span></a>
+      <a href="#/add" data-tab="add" class="tab-add" aria-label="新增衣物"><span class="tab-add-btn"><svg class="i"><use href="sprite.svg#i-plus"/></svg></span></a>
+      <a href="#/journal" data-tab="journal"><svg class="i"><use href="sprite.svg#i-calendar-days"/></svg><span>日誌</span></a>
+      <a href="#/settings" data-tab="settings"><svg class="i"><use href="sprite.svg#i-settings"/></svg><span>設定</span></a>
+    </nav>
+  </div>
+
+  <div id="sheet-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

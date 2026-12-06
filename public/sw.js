@@ -1,0 +1,57 @@
+// Service worker：介面檔案先用網路、失敗用快取；衣物圖片檔名不會變，快取優先（離線也看得到衣櫃）。
+const SHELL_CACHE = 'cabine-shell-v2';
+const IMG_CACHE = 'cabine-images-v1';
+const SHELL = [
+  './', 'index.html', 'styles.css', 'sprite.svg', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
+  'js/main.js', 'js/api.js', 'js/ui.js', 'js/state.js', 'js/editor.js', 'js/tryon.js', 'js/i18n.js', 'js/i18n/en.js', 'js/insights.js', 'js/notify.js',
+  'js/views/closet.js', 'js/views/add.js', 'js/views/outfits.js', 'js/views/journal.js', 'js/views/settings.js', 'js/views/trip.js',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => ![SHELL_CACHE, IMG_CACHE].includes(k)).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+
+  if (url.pathname.startsWith('/images/') || url.pathname.startsWith('/vendor/')) {
+    e.respondWith(caches.open(IMG_CACHE).then(async (c) => {
+      const hit = await c.match(e.request);
+      if (hit) return hit;
+      const res = await fetch(e.request);
+      if (res.ok) c.put(e.request, res.clone());
+      return res;
+    }));
+    return;
+  }
+
+  e.respondWith(fetch(e.request)
+    .then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(e.request, copy)); }
+      return res;
+    })
+    .catch(() => caches.match(e.request).then((r) => r || caches.match('index.html'))));
+});
+
+// 每日穿搭通知（伺服器用 Web Push 送來）
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { title: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Cabine', {
+    body: d.body || '', tag: d.tag || 'cabine', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: d.url || '/' },
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || '/', self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const win = list.find((c) => c.url.startsWith(self.location.origin));
+    return win ? win.focus().then((w) => w.navigate(url)) : self.clients.openWindow(url);
+  }));
+});

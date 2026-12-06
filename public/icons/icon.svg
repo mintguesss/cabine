@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="g" cx="78%" cy="12%" r="80%">
+      <stop offset="0" stop-color="#5a2a21"/>
+      <stop offset="0.55" stop-color="#1c1a17"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#g)"/>
+  <!-- 衣架 -->
+  <path d="M256 168c-19 0-32-14-32-31a32 32 0 1 1 64 0c0 15-9 23-19 29l-13 9v22" fill="none" stroke="#f4efe7" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256 197 104 309c-15 11-8 27 9 27h286c17 0 24-16 9-27Z" fill="none" stroke="#f4efe7" stroke-width="16" stroke-linejoin="round"/>
+  <!-- 襯線字樣的細線與點綴 -->
+  <path d="M168 378h176" stroke="#b08a52" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="370" cy="150" r="14" fill="#c7735f"/>
+</svg>

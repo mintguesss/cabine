@@ -1,0 +1,112 @@
+// 共用小工具：建立元素、圖示、提示訊息、底部面板、確認對話框。
+// h() 會把顯示的文字（子元素字串、placeholder、title、aria-label、alt）自動翻成目前的介面語言（見 i18n.js）。
+import { tr, locale } from './i18n.js';
+const TRANSLATED_ATTRS = new Set(['placeholder', 'title', 'aria-label', 'alt']);
+
+/** h('div.card', { onclick }, child1, child2) */
+export function h(tag, props = {}, ...children) {
+  const [name, ...classes] = tag.split('.');
+  const el = document.createElement(name || 'div');
+  if (classes.length) el.className = classes.join(' ');
+  // 第二個參數不是屬性物件（是文字、數字 0、元素、陣列）時當成子元素
+  if (props === null || props === undefined) props = {};
+  else if (typeof props !== 'object' || props instanceof Node || Array.isArray(props)) { children.unshift(props); props = {}; }
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className += (el.className ? ' ' : '') + v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'html') el.innerHTML = v;
+    else if (k in el && k !== 'list' && typeof v !== 'string') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : TRANSLATED_ATTRS.has(k) ? tr(String(v)) : v);
+  }
+  append(el, children);
+  return el;
+}
+function append(el, children) {
+  for (const c of children.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(typeof c === 'string' ? tr(c) : String(c)));
+  }
+}
+
+export function icon(name, cls = '') {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'i ' + cls);
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(ns, 'use');
+  use.setAttribute('href', `sprite.svg#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+
+export function toast(msg, { error = false, ms = 3200 } = {}) {
+  const el = h('div.toast' + (error ? '.err' : ''), icon(error ? 'circle-alert' : 'check', 'i-sm'), msg);
+  document.getElementById('toast-root').append(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, ms);
+}
+
+/** 底部面板。回傳 { el, close }。 */
+export function sheet(build, { onClose } = {}) {
+  const root = document.getElementById('sheet-root');
+  const backdrop = h('div.sheet-backdrop');
+  const panel = h('div.sheet', { role: 'dialog', 'aria-modal': 'true' }, h('div.sheet-grip'));
+  let closed = false;
+  const close = () => {
+    if (closed) return; closed = true;
+    panel.classList.add('closing'); backdrop.classList.add('closing');
+    document.removeEventListener('keydown', onKey);
+    setTimeout(() => { panel.remove(); backdrop.remove(); onClose?.(); }, 280);
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  backdrop.addEventListener('click', close);
+  document.addEventListener('keydown', onKey);
+  // 往下拖曳關閉（手機）
+  let y0 = null;
+  panel.addEventListener('touchstart', (e) => { if (panel.scrollTop <= 0) y0 = e.touches[0].clientY; }, { passive: true });
+  panel.addEventListener('touchmove', (e) => {
+    if (y0 == null) return;
+    const dy = e.touches[0].clientY - y0;
+    if (dy > 0) panel.style.transform = `translate(-50%, ${dy}px)`;
+  }, { passive: true });
+  panel.addEventListener('touchend', (e) => {
+    if (y0 == null) return;
+    const dy = e.changedTouches[0].clientY - y0;
+    y0 = null; panel.style.transform = '';
+    if (dy > 110) close();
+  });
+  append(panel, [build(close)]);
+  root.append(backdrop, panel);
+  return { el: panel, close };
+}
+
+export function confirmSheet({ title, body, ok = '確定', danger = false }) {
+  return new Promise((resolve) => {
+    let answered = false;
+    sheet((close) => h('div',
+      h('h3.display-zh', { style: { fontSize: '24px' } }, title),
+      body && h('p.lede', body),
+      h('div', { style: { display: 'grid', gap: '10px', marginTop: '24px' } },
+        h('button.btn' + (danger ? '.btn-danger' : '.btn-accent') + '.btn-block', { onclick: () => { answered = true; resolve(true); close(); } }, ok),
+        h('button.btn.btn-ghost.btn-block', { onclick: () => close() }, '取消'),
+      ),
+    ), { onClose: () => { if (!answered) resolve(false); } });
+  });
+}
+
+export const imgUrl = (item, kind = 'thumb') => (item.images?.[kind] ? `/images/${item.images[kind]}` : '');
+export const tempUrl = (tempId, kind = 'thumb') => `/api/tmp/${tempId}/${kind}`;
+
+export function colorDot(c, palette) {
+  return h('span.swatch', { style: { background: c.hex || palette?.[c.name] || '#999' }, title: c.name });
+}
+
+export function fmtDate(d) {
+  return new Date(d).toLocaleDateString(locale, { month: 'numeric', day: 'numeric' });
+}
+
+export function daysSince(d) {
+  if (!d) return null;
+  return Math.floor((Date.now() - new Date(d).getTime()) / 864e5);
+}

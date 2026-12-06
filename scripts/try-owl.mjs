@@ -1,0 +1,10 @@
+import { pipeline, env } from '@huggingface/transformers';
+env.cacheDir = './models';
+const [imgPath, model = 'Xenova/owlv2-base-patch16-ensemble', dtype = 'q8'] = process.argv.slice(2);
+let t = Date.now();
+const det = await pipeline('zero-shot-object-detection', model, { dtype });
+console.log('load', Date.now() - t); t = Date.now();
+const labels = ['a shirt', 'a t-shirt', 'a sweater', 'a jacket', 'a coat', 'pants', 'jeans', 'shorts', 'a skirt', 'a dress', 'shoes', 'sneakers', 'boots', 'a bag', 'a backpack', 'a hat', 'a belt', 'sunglasses', 'a watch', 'a tie', 'a book'];
+const out = await det(imgPath, labels, { threshold: 0.1 });
+console.log('run', Date.now() - t);
+for (const o of out.slice(0, 15)) console.log('  ', o.label, o.score.toFixed(2), Object.values(o.box).map(Math.round).join(','));

@@ -1,0 +1,351 @@
+// 衣櫃 AI 伺服器：辨識（本機模型或 Claude Haiku）、衣櫃存檔、穿搭推薦、商品連結匯入、登入保護。
+import express from 'express';
+import sharp from 'sharp';
+import path from 'node:path';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { normalizeImage } from './lib/image.js';
+import { analyzePhoto, analyzeRegion, getTemp, dropTemp, localStatus } from './lib/pipeline.js';
+import { fetchProduct, LinkError, isPrivateIp } from './lib/product.js';
+import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip } from './lib/outfits.js';
+import * as store from './lib/store.js';
+import { claudeAvailable, usageSummary, AIError } from './lib/claude.js';
+import * as flatten from './lib/flatten.js';
+import { PALETTE } from './lib/colors.js';
+import * as notify from './lib/notify.js';
+import { langMiddleware, t } from './lib/i18n.js';
+import {
+  CATEGORIES, SUBCATEGORIES, PATTERN_NAMES, MATERIAL_NAMES, STYLE_NAMES, OCCASIONS, SEASONS,
+} from './lib/local/taxonomy.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT || 3187);
+const PASSWORD = process.env.APP_PASSWORD || '';
+const LOCAL_ENABLED = process.env.LOCAL_ENGINE !== 'off';
+const app = express();
+app.set('trust proxy', 'loopback');
+app.use(express.json({ limit: '30mb' }));
+app.use(langMiddleware);
+
+// ---------- 登入 ----------
+const secretFile = path.join(store.DATA_DIR, '.secret');
+const SECRET = process.env.SESSION_SECRET || (fs.existsSync(secretFile) ? fs.readFileSync(secretFile, 'utf8')
+  : (() => { const s = crypto.randomBytes(32).toString('hex'); fs.writeFileSync(secretFile, s); return s; })());
+const TOKEN = crypto.createHmac('sha256', SECRET).update('closet:' + PASSWORD).digest('hex');
+const cookieOf = (req) => Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter((p) => p[0]));
+// 沒設密碼時只放行直接從本機、區網、Tailscale 連進來的；經過 Tunnel 等代理（有轉送標頭）或來自公網位址的都擋掉
+const fromOutside = (req) => !!(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']) || !isPrivateIp(req.socket.remoteAddress || '');
+
+function authState(req) {
+  if (!PASSWORD) return fromOutside(req) ? 'blocked' : 'ok';
+  const t = cookieOf(req).closet_auth;
+  return t && t.length === TOKEN.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(TOKEN)) ? 'ok' : 'login';
+}
+
+const fails = new Map();
+app.post('/api/login', (req, res) => {
+  const ip = req.ip;
+  const f = fails.get(ip) || { n: 0, until: 0 };
+  if (f.until > Date.now()) return res.status(429).json({ error: '嘗試太多次，請稍後再試' });
+  const ok = PASSWORD && typeof req.body?.password === 'string' &&
+    crypto.timingSafeEqual(crypto.createHash('sha256').update(req.body.password).digest(), crypto.createHash('sha256').update(PASSWORD).digest());
+  if (!ok) {
+    f.n++; if (f.n >= 5) { f.until = Date.now() + 5 * 60 * 1000; f.n = 0; }
+    fails.set(ip, f);
+    return res.status(401).json({ error: '密碼不正確' });
+  }
+  fails.delete(ip);
+  const secure = req.secure ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `closet_auth=${TOKEN}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${60 * 60 * 24 * 180}${secure}`);
+  res.json({ ok: true });
+});
+
+app.post('/api/logout', (_req, res) => { res.setHeader('Set-Cookie', 'closet_auth=; Path=/; Max-Age=0'); res.json({ ok: true }); });
+
+app.use(express.static(path.join(here, 'public'), { index: 'index.html' }));
+// 字型（自己架，離線也能用）
+for (const font of ['fraunces', 'noto-serif-tc']) {
+  app.use('/vendor/' + font, express.static(path.join(here, 'node_modules/@fontsource', font), { maxAge: '30d' }));
+}
+
+// 之後的 API 與圖片都要登入
+app.use((req, res, next) => {
+  if (req.path === '/api/status') return next();
+  const s = authState(req);
+  if (s === 'ok') return next();
+  if (s === 'blocked') return res.status(403).json({ error: '從外部連線必須先在 .env 設定 APP_PASSWORD', code: 'need-password' });
+  res.status(401).json({ error: '請先登入', code: 'login' });
+});
+
+app.use('/images', express.static(store.IMAGE_DIR, { maxAge: '365d', immutable: true }));
+
+// ---------- 狀態與分類 ----------
+const SUB_BY_CAT = Object.fromEntries(CATEGORIES.map((c) => [c, [...new Set(SUBCATEGORIES.filter((s) => s.category === c).map((s) => s.zh))]]));
+
+app.get('/api/status', async (req, res) => {
+  const loc = LOCAL_ENABLED ? await localStatus() : { available: false, error: '已停用（LOCAL_ENGINE=off）' };
+  const settings = store.getSettings();
+  const claude = claudeAvailable();
+  res.json({
+    auth: authState(req),
+    passwordSet: !!PASSWORD,
+    engines: {
+      local: { available: loc.available, devices: loc.devices || null, note: loc.error || null },
+      claude: { available: claude, usage: claude ? usageSummary() : null },
+    },
+    engine: settings.engine && (settings.engine === 'claude' ? claude : loc.available) ? settings.engine : (loc.available ? 'local' : claude ? 'claude' : null),
+    flatten: { ...flatten.queueInfo(), auto: settings.autoFlatten !== false },
+    tryon: { available: flatten.flattenAvailable(), photo: settings.bodyPhoto ? '/images/' + settings.bodyPhoto : null },
+    season: seasonOf(),
+    calendar: settings.calendarUrl || '',
+    taxonomy: {
+      categories: CATEGORIES, subcategories: SUB_BY_CAT, colors: PALETTE, patterns: PATTERN_NAMES,
+      materials: MATERIAL_NAMES, styles: STYLE_NAMES, occasions: OCCASIONS, seasons: SEASONS,
+    },
+  });
+});
+
+app.patch('/api/settings', async (req, res) => {
+  const patch = {};
+  if (['local', 'claude'].includes(req.body?.engine)) patch.engine = req.body.engine;
+  if (req.body?.city !== undefined) patch.city = req.body.city;
+  if (typeof req.body?.autoFlatten === 'boolean') patch.autoFlatten = req.body.autoFlatten;
+  if (req.body?.calendarUrl !== undefined) {
+    const u = String(req.body.calendarUrl || '').trim();
+    if (u && !/^(https?|webcal):\/\//i.test(u)) return res.status(400).json({ error: t('行事曆網址要是 https:// 或 webcal:// 開頭的 iCal 網址') });
+    patch.calendarUrl = u || null;
+  }
+  res.json(await store.updateSettings(patch));
+});
+
+// ---------- 行事曆與每日通知 ----------
+// 今天的行程 → 推薦場合（穿搭頁會自動選好）
+app.get('/api/today', async (req, res) => {
+  const tz = String(req.query.tz || '') || undefined;
+  try { res.json(await notify.todayPlan(tz)); } catch (e) { res.json({ events: [], occasion: null, error: e.message }); }
+});
+app.get('/api/push/key', (_req, res) => res.json({ publicKey: notify.publicKey() }));
+app.post('/api/push/subscribe', async (req, res) => {
+  const { subscription: s, time = '07:30', tz, lat = null, lon = null, lang = 'zh' } = req.body || {};
+  if (!s?.endpoint || !/^https:\/\//.test(s.endpoint) || !s.keys?.p256dh || !s.keys?.auth) return res.status(400).json({ error: t('訂閱資料不正確') });
+  if (!/^\d{2}:\d{2}$/.test(time)) return res.status(400).json({ error: t('時間格式不正確') });
+  const round = (x) => (x == null ? null : Math.round(Number(x) * 100) / 100);
+  await store.upsertPush({ endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth }, time, tz: String(tz || 'UTC'), lat: round(lat), lon: round(lon), lang: lang === 'en' ? 'en' : 'zh', lastSent: null });
+  res.json({ ok: true });
+});
+app.post('/api/push/unsubscribe', async (req, res) => { await store.removePush(String(req.body?.endpoint || '')); res.json({ ok: true }); });
+app.post('/api/push/test', async (req, res) => {
+  const sub = store.listPush().find((p) => p.endpoint === req.body?.endpoint);
+  if (!sub) return res.status(404).json({ error: t('這支裝置還沒開啟通知') });
+  const ok = await notify.send(sub, await notify.compose(sub));
+  ok ? res.json({ ok: true }) : res.status(502).json({ error: t('推播服務拒絕了這則通知，請重新開啟通知') });
+});
+
+// ---------- 辨識 ----------
+function pickEngine(req) {
+  const want = req.body?.engine || store.getSettings().engine;
+  if (want === 'claude' && claudeAvailable()) return 'claude';
+  if (want === 'local' && LOCAL_ENABLED) return 'local';
+  return LOCAL_ENABLED ? 'local' : 'claude';
+}
+
+// 模型一次只跑一張（顯示卡記憶體有限），其他請求排隊
+let queue = Promise.resolve();
+const serial = (fn) => { const p = queue.then(fn, fn); queue = p.catch(() => {}); return p; };
+
+// AI 整理（重畫成商品圖）和辨識共用顯示卡與排隊；結果用本機 BiRefNet 去背
+flatten.configure({
+  serial,
+  removeBg: LOCAL_ENABLED ? async (buf) => {
+    const { getBgRemover, toRawImage } = await import('./lib/local/models.js');
+    const out = await (await getBgRemover())(await toRawImage(buf));
+    const img = Array.isArray(out) ? out[0] : out;
+    return sharp(Buffer.from(img.data.buffer, img.data.byteOffset, img.data.length), { raw: { width: img.width, height: img.height, channels: img.channels } }).png().toBuffer();
+  } : null,
+});
+
+function decodeDataUrl(s) {
+  const m = /^data:image\/[\w.+-]+;base64,(.+)$/s.exec(s || '');
+  if (!m) throw Object.assign(new Error('圖片格式不正確'), { status: 400 });
+  return Buffer.from(m[1], 'base64');
+}
+
+app.post('/api/analyze', async (req, res) => {
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders();
+  const emit = (o) => res.write(JSON.stringify(o) + '\n');
+  try {
+    let buf, product = null;
+    if (req.body?.url) {
+      emit({ type: 'stage', stage: 'fetch', text: '讀取商品網頁…' });
+      const r = await fetchProduct(String(req.body.url));
+      buf = r.image; product = r.product;
+      emit({ type: 'product', product });
+    } else {
+      buf = decodeDataUrl(req.body?.image);
+    }
+    const norm = await normalizeImage(buf);
+    emit({ type: 'photo', width: norm.width, height: norm.height, preview: 'data:image/jpeg;base64,' + norm.buf.toString('base64') });
+    const engine = pickEngine(req);
+    await serial(() => analyzePhoto(norm, { engine, emit: (o) => emit(o.type === 'item' && product ? { ...o, product } : o) }));
+  } catch (err) {
+    if (!(err instanceof LinkError || err instanceof AIError || err.status)) console.error(err);
+    emit({ type: 'error', message: err.message || '辨識失敗' });
+  }
+  res.end();
+});
+
+app.post('/api/analyze-region', async (req, res) => {
+  try {
+    const { imageId, box, category } = req.body || {};
+    const out = await serial(() => analyzeRegion({ imageId, box, category, engine: pickEngine(req) }));
+    res.json(out);
+  } catch (err) {
+    if (!err.status) console.error(err);
+    res.status(err.status || 500).json({ error: err.message });
+  }
+});
+
+app.get('/api/tmp/:id/:kind', (req, res) => {
+  const t = getTemp(req.params.id);
+  const buf = t?.files[req.params.kind];
+  if (!buf) return res.status(404).end();
+  res.type(req.params.kind === 'context' ? 'image/jpeg' : 'image/webp').send(buf);
+});
+
+// ---------- 衣物 ----------
+app.get('/api/items', (_req, res) => res.json(store.listItems()));
+
+app.post('/api/items', async (req, res) => {
+  const { tempId, attrs = {}, product = null } = req.body || {};
+  const t = getTemp(tempId);
+  if (!t) return res.status(410).json({ error: '暫存已過期，請重新辨識' });
+  const item = { ...t.attrs, ...attrs };
+  delete item.vec; delete item.confidence; delete item.subcategoryOptions;
+  if (product) Object.assign(item, { brand: product.brand || null, price: product.price || null, link: product.link || null });
+  const rec = await store.addItem(item, t.files);
+  dropTemp(tempId);
+  if (store.getSettings().autoFlatten !== false && flatten.flattenAvailable()) await flatten.enqueue(rec.id);
+  res.json(store.getItem(rec.id));
+});
+
+app.patch('/api/items/:id', async (req, res) => {
+  const it = await store.updateItem(req.params.id, req.body || {});
+  it ? res.json(it) : res.status(404).json({ error: '找不到這件衣物' });
+});
+
+// AI 整理：單件（重新整理也用這個）、或全部還沒整理的
+app.post('/api/items/:id/flatten', async (req, res) => {
+  if (!flatten.flattenAvailable()) return res.status(503).json({ error: '這台伺服器沒有安裝 AI 整理模型' });
+  if (!store.getItem(req.params.id)) return res.status(404).json({ error: '找不到這件衣物' });
+  await flatten.enqueue(req.params.id);
+  res.json(store.getItem(req.params.id));
+});
+app.post('/api/flatten/all', async (_req, res) => {
+  if (!flatten.flattenAvailable()) return res.status(503).json({ error: '這台伺服器沒有安裝 AI 整理模型' });
+  let n = 0;
+  for (const it of store.listItems()) if (!it.images?.flat && it.flatStatus !== 'pending' && (await flatten.enqueue(it.id))) n++;
+  res.json({ queued: n });
+});
+
+app.delete('/api/items/:id', async (req, res) => {
+  (await store.deleteItem(req.params.id)) ? res.json({ ok: true }) : res.status(404).json({ error: '找不到這件衣物' });
+});
+
+// ---------- 穿搭 ----------
+app.post('/api/outfits/suggest', (req, res) => {
+  const { temp = null, occasion = '日常', styles = [], anchorId = null, count = 4, seed = 0, rain = false, snow = false } = req.body || {};
+  const items = store.listItems();
+  const prefs = buildPrefs(store.listFeedback(), store.listWears());
+  const outfits = suggestOutfits(items, { temp: temp == null ? null : Number(temp), occasion, styles, anchorId, seed: Number(seed) || 0, count: Math.min(8, count), rain: !!rain, snow: !!snow, prefs });
+  res.json({ outfits, gaps: wardrobeGaps(items) });
+});
+
+// 喜歡／跳過一套推薦：之後的推薦會參考
+app.post('/api/outfits/feedback', async (req, res) => {
+  const { itemIds, v } = req.body || {};
+  if (!Array.isArray(itemIds) || !itemIds.length || ![1, -1].includes(v)) return res.status(400).json({ error: '格式不正確' });
+  res.json(await store.addFeedback({ itemIds: itemIds.filter((id) => store.getItem(id)), v }));
+});
+
+// 旅行打包：每天的天氣 → 每天穿什麼＋要帶哪些衣服
+app.post('/api/trip', (req, res) => {
+  const days = (Array.isArray(req.body?.days) ? req.body.days : []).slice(0, 21).map((d) => ({
+    date: String(d.date || '').slice(0, 10), temp: d.temp == null ? null : Number(d.temp), rain: !!d.rain, snow: !!d.snow,
+  }));
+  if (!days.length) return res.status(400).json({ error: '至少要一天' });
+  const prefs = buildPrefs(store.listFeedback(), store.listWears());
+  res.json(planTrip(store.listItems(), { days, occasion: req.body?.occasion || '旅行', prefs }));
+});
+
+app.get('/api/outfits', (_req, res) => res.json(store.listOutfits()));
+app.post('/api/outfits', async (req, res) => {
+  const { itemIds, name, note, occasion } = req.body || {};
+  if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: '穿搭至少要有一件衣物' });
+  res.json(await store.addOutfit({ itemIds, name, note, occasion }));
+});
+app.delete('/api/outfits/:id', async (req, res) => { await store.deleteOutfit(req.params.id); res.json({ ok: true }); });
+
+// ---------- 虛擬試穿 ----------
+// 全身照只存在這台伺服器的 data/images/，不會送到任何外部服務
+app.post('/api/me/photo', async (req, res) => {
+  const buf = await sharp(decodeDataUrl(req.body?.image)).rotate()
+    .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toBuffer();
+  const name = await store.setBodyPhoto(buf);
+  res.json({ photo: '/images/' + name });
+});
+app.delete('/api/me/photo', async (_req, res) => { await store.clearBodyPhoto(); res.json({ ok: true }); });
+
+app.post('/api/tryon', async (req, res) => {
+  if (!flatten.flattenAvailable()) return res.status(503).json({ error: '試穿需要 AI 整理模型（FLUX.2 klein），安裝方式見 README' });
+  const photo = store.getSettings().bodyPhoto;
+  if (!photo) return res.status(400).json({ error: '請先在設定上傳一張全身照', code: 'need-photo' });
+  const items = (req.body?.itemIds || []).map(store.getItem).filter(Boolean);
+  const use = flatten.tryOnItems(items);
+  if (!use.length) return res.status(400).json({ error: '這套沒有可以試穿的衣物（內衣不提供試穿）' });
+  const seed = Number(req.body?.seed) || 0;
+  // 同一張照片＋同樣的衣服圖＋同一個種子 → 結果一樣，直接用存好的
+  const key = crypto.createHash('sha1').update(JSON.stringify([photo, use.map((i) => i.images.flat || i.images.cutout), seed])).digest('hex').slice(0, 20);
+  const name = `tryon-${key}.jpg`;
+  const file = path.join(store.IMAGE_DIR, name);
+  if (!fs.existsSync(file)) {
+    const t = Date.now();
+    const out = await serial(() => flatten.tryOn(fs.readFileSync(path.join(store.IMAGE_DIR, photo)), use, { seed }));
+    await fs.promises.writeFile(file, out);
+    console.log(`試穿完成：${use.map((i) => i.name).join('＋')}（${((Date.now() - t) / 1000).toFixed(1)} 秒）`);
+  }
+  res.json({ url: '/images/' + name, used: use.map((i) => i.id) });
+});
+
+// 穿搭頁顯示建議時呼叫：背景先載入試穿模型、算好這幾套的提示，按下試穿就能直接開始生成
+app.post('/api/tryon/prepare', (req, res) => {
+  if (!flatten.flattenAvailable() || !store.getSettings().bodyPhoto) return res.json({ ok: false });
+  const lists = (Array.isArray(req.body?.outfits) ? req.body.outfits : []).slice(0, 8)
+    .map((ids) => (Array.isArray(ids) ? ids : []).map(store.getItem).filter(Boolean));
+  flatten.prepareTryOn(lists).catch((e) => console.warn('試穿預先載入失敗：', e.message));
+  res.json({ ok: true });
+});
+
+app.get('/api/wears', (_req, res) => res.json(store.listWears()));
+app.post('/api/wears', async (req, res) => {
+  const { itemIds, date, outfitId } = req.body || {};
+  if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: '沒有選衣物' });
+  res.json(await store.logWear({ itemIds, date, outfitId }));
+});
+
+app.use((err, _req, res, _next) => {
+  console.error(err);
+  res.status(err.status || 500).json({ error: err.message || '伺服器錯誤' });
+});
+
+app.listen(PORT, () => {
+  console.log(`衣櫃 AI：http://localhost:${PORT}`);
+  if (!PASSWORD) console.log('（沒有設定 APP_PASSWORD：只允許本機、區網與 Tailscale 直接連線，經由 Cloudflare Tunnel 或公網的連線會被拒絕）');
+  notify.startScheduler();
+  if (LOCAL_ENABLED) {
+    import('./lib/local/models.js').then((m) => m.warmup(console.log)).catch((e) => console.error('本機模型載入失敗：', e.message));
+  }
+});

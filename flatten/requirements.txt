@@ -1,0 +1,8 @@
+# AI 整理與虛擬試穿用的 Python 套件（torch 另外從 PyTorch 的 CUDA 索引安裝，見 scripts/setup.ps1）
+# diffusers 鎖在支援 Flux2KleinPipeline 的 commit，確認新版可用再更新
+diffusers @ git+https://github.com/huggingface/diffusers.git@f982295e2833b737f19b48de06cf1311aafb7462
+transformers==5.26.0
+accelerate==1.16.0
+safetensors==0.8.0
+huggingface_hub==2.6.0
+pillow==13.0.0

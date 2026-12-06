@@ -1,0 +1,18 @@
+# docker compose up -d   →  http://localhost:3187
+services:
+  cabine:
+    build: .
+    image: cabine
+    restart: unless-stopped
+    ports:
+      - "3187:3187"
+    environment:
+      # Set a password if anyone besides you can reach this port (LAN, tunnel, port forwarding).
+      # Inside Docker every connection looks like it comes from the local network.
+      APP_PASSWORD: ${APP_PASSWORD:-}
+      # Optional Claude engine
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_BUDGET_USD: ${CLAUDE_BUDGET_USD:-}
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
