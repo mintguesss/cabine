@@ -7,6 +7,8 @@
 拍下衣服 → 自動找出每件衣物、去背、校正光線、辨識屬性 → 存進衣櫃 → 依天氣和場合，用你**有的**衣服配穿搭。
 PWA，可以加到手機主畫面，出門也能用（透過 Cloudflare Tunnel）。
 
+**[線上試用 →](https://mintguesss.github.io/cabine/)**（示範衣櫃，穿搭推薦、旅行打包、日誌都在瀏覽器裡跑；新增衣物和試穿要安裝在自己的電腦。）
+
 **預設完全免費**：辨識全部用本機開源模型，照片不外傳。想要更細的描述，或要把伺服器放到沒有顯示卡的雲端，可以改用 Claude Haiku 5.5（選用、要付費）。
 
 ## 啟動
@@ -22,10 +24,16 @@ npm start
 
 Linux／macOS 用 `bash scripts/setup.sh`（辨識跑在 CPU 上）。
 
-Docker（只有辨識、跑在 CPU，沒有 AI 整理和試穿）：
+Docker（只有辨識、跑在 CPU，沒有 AI 整理和試穿），映像檔已發布在 `ghcr.io/mintguesss/cabine`（amd64、arm64）：
 
 ```bash
 APP_PASSWORD=自己取一個 docker compose up -d
+```
+
+不 clone 也可以直接跑：
+
+```bash
+docker run -d -p 3187:3187 -e APP_PASSWORD=自己取一個 -v ./data:/app/data -v ./models:/app/models ghcr.io/mintguesss/cabine
 ```
 
 容器裡所有連線看起來都像來自區網，所以只要別人連得到這個埠，**一定要設 `APP_PASSWORD`**。衣櫃資料和模型放在 `./data`、`./models`。
@@ -199,7 +207,7 @@ flatten\.venv\Scripts\python flatten\download.py
 ```powershell
 npm test
 ```
-穿搭規則、旅行打包、翻譯、行事曆的測試（不用載入模型，一秒內跑完）。GitHub Actions 會跑這些測試、語法檢查、伺服器啟動檢查和 Docker 建置。
+穿搭規則、旅行打包、翻譯、行事曆的測試（不用載入模型，一秒內跑完）。GitHub Actions 會跑這些測試、語法檢查、伺服器啟動檢查和 Docker 建置。push 到 `main` 會重新部署線上試用版（`npm run build:demo` 可以在本機打包到 `dist-demo/`）；push `v*` 標籤會把 Docker 映像發布到 GHCR。
 
 ```powershell
 npm run eval

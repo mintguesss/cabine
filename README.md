@@ -4,6 +4,8 @@
 
 **A local-first AI wardrobe.** Snap your clothes, and Cabine finds each piece, cuts it out, redraws it as a clean product shot, suggests outfits from what you actually own, and lets you try them on your own photo. Every model runs on your own computer: free, offline-capable, and your photos never leave the machine.
 
+**[Try the online demo →](https://mintguesss.github.io/cabine/)** (a sample closet; outfit ideas, packing lists and the journal work in your browser. Adding clothes and try-on need an install.)
+
 ![Snap a photo → clean product shot → outfit ideas → try it on](docs/images/hero.jpg)
 
 <sub>Garment photos from Wikimedia Commons (see [credits](docs/CREDITS.md)). The person is not real: the photo was generated locally with FLUX.2 [klein].</sub>
@@ -57,12 +59,18 @@ bash scripts/setup.sh
 npm start
 ```
 
-Docker (recognition on the CPU only, no product shots or try-on):
+Docker (recognition on the CPU only, no product shots or try-on). A prebuilt image for amd64 and arm64 is published as `ghcr.io/mintguesss/cabine`:
 
 ```bash
 git clone https://github.com/mintguesss/cabine.git
 cd cabine
 APP_PASSWORD=pick-one docker compose up -d
+```
+
+or without cloning:
+
+```bash
+docker run -d -p 3187:3187 -e APP_PASSWORD=pick-one -v ./data:/app/data -v ./models:/app/models ghcr.io/mintguesss/cabine
 ```
 
 Inside a container every connection looks like it comes from the local network, so **set `APP_PASSWORD`** if the port is reachable by anyone else. Closet data and models live in `./data` and `./models`.
@@ -164,6 +172,7 @@ npm run eval:cutout   # cut-out contact sheets in testdata/eval-out/
 - Front end: vanilla JS modules in `public/js/`, no build step. Icons come from Lucide via `scripts/make-sprite.mjs`.
 - Translations: the Chinese text in the code is the key; `public/js/i18n/en.js` maps it to English (UI sentences, plus a term list so garment names like 炭灰千鳥格西裝外套 become "Charcoal houndstooth blazer"). The server uses the same file for its messages.
 - CI (GitHub Actions) runs the tests, a syntax check, a server smoke test and the Docker build.
+- Pushing to `main` redeploys the online demo (`npm run build:demo` builds the same static site into `dist-demo/`); pushing a `v*` tag publishes the Docker image to GHCR.
 
 ## Contributing
 
