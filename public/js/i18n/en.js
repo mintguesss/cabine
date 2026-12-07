@@ -63,6 +63,10 @@ export const TERMS = {
 
 // ---------- 介面文字 ----------
 export default {
+  '重新處理這件？': 'Reprocess this item?', '用當初的照片重新去背、校正光線、辨識種類和顏色，再重新整理成商品圖。你改過的種類、顏色等屬性會被新的結果取代。': 'Cut it out again from the original photo, correct the lighting, detect type and colors again, then redo the product shot. Type, colors and other attributes you edited will be replaced.',
+  重新處理: 'Reprocess', '已重新處理，商品圖整理好會自動換上': 'Reprocessed. The new product shot appears when it is ready.', 重新去背與辨識: 'Redo cut-out and recognition',
+  運算裝置: 'Runs on', '沒有可用的顯示卡，AI 整理跑在 CPU 上會非常慢（一件可能要好幾分鐘）。': 'No usable GPU: AI clean-up runs on the CPU and is very slow (several minutes per item).',
+  重新處理需要本機辨識模型: 'Reprocessing needs the local recognition models', '這件沒有原始照片，請重新拍一張': 'This item has no original photo. Take a new one.',
   照片來源: 'Photo credits',
   '這個瀏覽器（線上試用版）': 'This browser (online demo)',
   '線上試用版：示範衣櫃，改動只存在這個瀏覽器。拍照辨識、AI 整理和試穿要安裝在自己的電腦。': 'Online demo: a sample closet, and your changes stay in this browser. Photo recognition, AI cleanup and try-on need Cabine installed on your own computer.',

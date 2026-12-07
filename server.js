@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { normalizeImage } from './lib/image.js';
-import { analyzePhoto, analyzeRegion, getTemp, dropTemp, localStatus } from './lib/pipeline.js';
+import { analyzePhoto, analyzeRegion, getTemp, dropTemp, localStatus, reprocessItem } from './lib/pipeline.js';
 import { fetchProduct, LinkError, isPrivateIp } from './lib/product.js';
 import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip } from './lib/outfits.js';
 import * as store from './lib/store.js';
@@ -260,6 +260,30 @@ app.post('/api/flatten/all', async (_req, res) => {
   res.json({ queued: n });
 });
 
+// 重新處理：用原始照片重新去背、辨識，再重新整理成商品圖（程式改進後，舊衣物也能套用）
+const REDO_ATTRS = ['category', 'subcategory', 'colors', 'pattern', 'material', 'styles', 'sleeve', 'warmth', 'formality', 'seasons', 'occasions', 'visible', 'baseLayer'];
+app.post('/api/items/:id/redo', async (req, res) => {
+  const it = store.getItem(req.params.id);
+  if (!it) return res.status(404).json({ error: t('找不到這件衣物') });
+  if (!LOCAL_ENABLED) return res.status(503).json({ error: t('重新處理需要本機辨識模型') });
+  if (!it.images?.context) return res.status(400).json({ error: t('這件沒有原始照片，請重新拍一張') });
+  try {
+    const ctx = fs.readFileSync(path.join(store.IMAGE_DIR, it.images.context));
+    const { files, attrs } = await serial(() => reprocessItem(ctx, it.category));
+    await store.setItemImage(it.id, 'cutout', files.cutout);
+    await store.setItemImage(it.id, 'thumb', files.thumb);
+    const fields = Object.fromEntries(REDO_ATTRS.filter((k) => k in attrs).map((k) => [k, attrs[k]]));
+    // 名稱：使用者沒改過才換成新的
+    if (!it.updatedAt && attrs.name) fields.name = attrs.name;
+    await store.setItemSystem(it.id, fields);
+    if (flatten.flattenAvailable()) await flatten.enqueue(it.id);
+    res.json(store.getItem(it.id));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.delete('/api/items/:id', async (req, res) => {
   (await store.deleteItem(req.params.id)) ? res.json({ ok: true }) : res.status(404).json({ error: '找不到這件衣物' });
 });
@@ -317,7 +341,7 @@ app.post('/api/tryon', async (req, res) => {
   if (!use.length) return res.status(400).json({ error: '這套沒有可以試穿的衣物（內衣不提供試穿）' });
   const seed = Number(req.body?.seed) || 0;
   // 同一張照片＋同樣的衣服圖＋同一個種子 → 結果一樣，直接用存好的
-  const key = crypto.createHash('sha1').update(JSON.stringify([photo, use.map((i) => i.images.flat || i.images.cutout), seed, 2])).digest('hex').slice(0, 20);
+  const key = crypto.createHash('sha1').update(JSON.stringify([photo, use.map((i) => i.images.flat || i.images.cutout), seed, 3])).digest('hex').slice(0, 20);
   const name = `tryon-${key}.jpg`;
   const file = path.join(store.IMAGE_DIR, name);
   if (!fs.existsSync(file)) {

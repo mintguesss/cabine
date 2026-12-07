@@ -217,7 +217,14 @@ export function openItem(id) {
         h('a.btn', { href: `#/outfits?anchor=${it.id}`, onclick: () => close() }, icon('sparkles', 'i-sm'), '用這件搭配'),
         saveBtn,
       ),
-      h('button.btn.btn-ghost.btn-block', { style: { marginTop: '12px' }, onclick: async () => {
+      state.status?.engines?.local?.available && it.images?.context && h('button.btn.btn-ghost.btn-block', { style: { marginTop: '12px' }, onclick: async (e) => {
+        const ok = await confirmSheet({ title: '重新處理這件？', body: '用當初的照片重新去背、校正光線、辨識種類和顏色，再重新整理成商品圖。你改過的種類、顏色等屬性會被新的結果取代。', ok: '重新處理' });
+        if (!ok) return;
+        const btn = e.currentTarget; btn.disabled = true;
+        try { upsertItem(await api.redoItem(it.id)); close(); toast('已重新處理，商品圖整理好會自動換上'); }
+        catch (err) { toast(err.message, { error: true }); btn.disabled = false; }
+      } }, icon('refresh-cw', 'i-sm'), '重新去背與辨識'),
+      h('button.btn.btn-ghost.btn-block', { style: { marginTop: '8px' }, onclick: async () => {
         try { upsertItem(await api.updateItem(it.id, { archived: true })); close(); toast('已封存：可以在「日誌」放回衣櫃'); }
         catch (e) { toast(e.message, { error: true }); }
       } }, icon('archive', 'i-sm'), '封存（不穿了，要賣掉或捐出）'),

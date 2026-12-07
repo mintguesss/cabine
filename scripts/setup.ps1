@@ -77,6 +77,11 @@ if ($Flux) {
 
   Step 'Downloading FLUX.2 [klein] 4B (Apache-2.0, ~16GB) to models\flux2-klein-4b'
   Invoke-Checked $vpy @('flatten\download.py')
+
+  Step 'Checking AI clean-up on this machine (loads the model and renders a small test image)'
+  $env:PYTHONIOENCODING = 'utf-8'
+  & $vpy 'flatten\server.py' '--selftest'
+  if ($LASTEXITCODE -ne 0) { Write-Host '    The check failed. Everything else still works; please open an issue with the output above.' -ForegroundColor Yellow }
 }
 
 Step 'All set'

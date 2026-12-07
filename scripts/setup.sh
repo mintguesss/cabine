@@ -50,6 +50,8 @@ if [[ "$FLUX" == 1 ]]; then
   flatten/.venv/bin/python -m pip install -r flatten/requirements.txt
   step 'Downloading FLUX.2 [klein] 4B (Apache-2.0, ~16GB)'
   flatten/.venv/bin/python flatten/download.py
+  step 'Checking AI clean-up on this machine (loads the model and renders a small test image)'
+  PYTHONIOENCODING=utf-8 flatten/.venv/bin/python flatten/server.py --selftest || echo '    The check failed. Everything else still works; please open an issue with the output above.'
 fi
 
 step 'All set'

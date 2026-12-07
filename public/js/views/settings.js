@@ -120,6 +120,8 @@ function flattenPanel(st, root, refreshStatus) {
       try { await api.settings({ autoFlatten: !fl.auto }); await refreshStatus(); renderSettings(root, refreshStatus); } catch (e) { toast(e.message, { error: true }); }
     } }, fl.auto ? '開' : '關'))),
     h('div.kv', h('span', '排隊中'), h('span', `${fl.queued} 件`)),
+    fl.device && h('div.kv', h('span', '運算裝置'), h('span', `${({ cuda: 'GPU (CUDA / ROCm)', mps: 'Apple GPU (MPS)', cpu: 'CPU' })[fl.device] || fl.device} · ${fl.dtype || ''}`)),
+    fl.device === 'cpu' && h('p.note', { style: { color: 'var(--warn)' } }, '沒有可用的顯示卡，AI 整理跑在 CPU 上會非常慢（一件可能要好幾分鐘）。'),
     h('div.kv', h('span', '還沒整理'), h('span', `${missing} 件`)),
     missing > 0 && h('button.btn.btn-block.btn-sm', { style: { marginTop: '12px' }, onclick: async () => {
       try { const r = await api.flattenAll(); toast(`已排入 ${r.queued} 件，每件約 10 秒`); const { loadAll } = await import('../state.js'); await loadAll(); await refreshStatus(); renderSettings(root, refreshStatus); }

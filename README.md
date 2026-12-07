@@ -37,7 +37,7 @@
 | Wardrobe only | Any PC with Node.js 22.9+ (Windows, macOS, Linux) | Detection, cut-out, attributes, outfits. ~3.5 GB of models; about 3–6 s per photo on a GPU, slower on CPU |
 | + Product shots and try-on | NVIDIA GPU with 12 GB VRAM, ~25 GB free disk | FLUX.2 [klein] 4B in fp8 with CPU offload. Tested on an RTX 4070 Ti (12 GB) |
 
-GPU acceleration for recognition uses DirectML on Windows (NVIDIA, AMD or Intel). On macOS and Linux it runs on the CPU. The FLUX worker runs on CUDA (Windows / Linux), and also picks AMD GPUs through ROCm on Linux and Apple Silicon through MPS (24 GB+ unified memory, bf16). **The ROCm and MPS paths are untested**; reports are welcome. Force a device with `FLATTEN_DEVICE=cuda|mps|cpu`.
+GPU acceleration for recognition uses DirectML on Windows (NVIDIA, AMD or Intel). On macOS and Linux it runs on the CPU. The FLUX worker runs on CUDA (Windows / Linux), and also picks AMD GPUs through ROCm on Linux and Apple Silicon through MPS (24 GB+ unified memory; falls back to fp16 on macOS versions without bf16). **The ROCm and MPS paths are untested on real hardware**; run `npm run flux:check` after installing: it loads the model, renders a small test image and prints the device, precision and speed, with hints if it fails. Please open an issue with its output. Force a device with `FLATTEN_DEVICE=cuda|mps|cpu` and a precision with `FLATTEN_DTYPE=bf16|fp16|fp32`.
 
 ## Quick start
 
@@ -134,6 +134,7 @@ To keep memory low, the 8 GB text encoder is loaded only to encode new prompts, 
 | `FLATTEN_FP8` | on | `off` = bf16 weights (~7.75 GB; only for 16 GB+ cards) |
 | `FLATTEN_OFFLOAD` | `auto` | `auto` keeps FLUX resident on 16 GB+ cards (~1.5 s faster per image) and offloads to CPU on smaller ones; `on` / `off` to force |
 | `FLATTEN_DEVICE` | `auto` | `cuda` (NVIDIA, or AMD with ROCm PyTorch), `mps` (Apple Silicon) or `cpu` (very slow, testing only) |
+| `FLATTEN_DTYPE` | `auto` | `bf16`, `fp16` or `fp32` (auto: bf16 on GPUs, fp16 on Macs without bf16, fp32 on CPU) |
 | `VAPID_SUBJECT` | `mailto:cabine@users.noreply.github.com` | Contact sent to browser push services with notifications. The push keys are generated on first use in `data/.vapid.json` |
 
 ## Using it from your phone

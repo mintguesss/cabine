@@ -90,7 +90,7 @@ docker run -d -p 3187:3187 -e APP_PASSWORD=自己取一個 -v ./data:/app/data -
 ## AI 整理（選用，需要 NVIDIA 顯示卡）
 
 把去背圖重畫成乾淨的商品圖。要另外裝 Python 環境和約 16GB 模型（NVIDIA 顯示卡 12GB 以上）。
-Linux 上的 AMD 顯示卡（ROCm）和 24GB 以上的 Apple Silicon Mac（MPS，用 bf16）也會自動偵測，`scripts/setup.sh` 會裝對應的 PyTorch，**但這兩種還沒實測過**。可以用 `FLATTEN_DEVICE=cuda|mps|cpu` 強制指定。`scripts/setup.ps1 -Flux` 會自動做完，也可以手動：
+Linux 上的 AMD 顯示卡（ROCm）和 24GB 以上的 Apple Silicon Mac（MPS，用 bf16）也會自動偵測，`scripts/setup.sh` 會裝對應的 PyTorch，**但這兩種還沒在實機上測過**。裝好後執行 `npm run flux:check`：會載入模型、畫一張小圖，印出用的裝置、精度和速度，失敗時會給建議，歡迎把結果貼到 GitHub issue。舊版 macOS 的 MPS 不支援 bf16 時會自動改用 fp16。可以用 `FLATTEN_DEVICE=cuda|mps|cpu` 強制指定裝置、`FLATTEN_DTYPE=bf16|fp16|fp32` 指定精度。`scripts/setup.ps1 -Flux` 會自動做完，也可以手動：
 
 ```powershell
 py -3.11 -m venv flatten\.venv
@@ -137,6 +137,7 @@ flatten\.venv\Scripts\python flatten\download.py
 | `FLATTEN_FP8` | 開 | `off` = 權重改用 bf16（約 7.75GB，顯示卡 16GB 以上再關；12GB 卡和辨識模型同時用會塞爆、慢到一件 3 分鐘） |
 | `FLATTEN_OFFLOAD` | `auto` | `auto` = 顯示卡 16GB 以上讓 FLUX 常駐（每張快約 1.5 秒），以下用 CPU 卸載（12GB 卡常駐會擠爆記憶體、反而更慢）；`on`／`off` 強制 |
 | `FLATTEN_DEVICE` | `auto` | `cuda`（NVIDIA，或裝了 ROCm 版 PyTorch 的 AMD）、`mps`（Apple Silicon）、`cpu`（非常慢，只適合測試） |
+| `FLATTEN_DTYPE` | `auto` | `bf16`、`fp16`、`fp32`（auto：顯示卡 bf16、不支援 bf16 的 Mac 用 fp16、CPU 用 fp32） |
 | `VAPID_SUBJECT` | `mailto:cabine@users.noreply.github.com` | 推播通知時告訴瀏覽器推播服務的聯絡方式。推播金鑰第一次用時自動產生在 `data/.vapid.json` |
 
 ## 選用：Claude Haiku 5.5

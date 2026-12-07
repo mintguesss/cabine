@@ -48,6 +48,7 @@ export const api = {
   logWear: (w) => req('POST', '/api/wears', w),
   region: (b) => req('POST', '/api/analyze-region', b),
   flatten: (id) => req('POST', `/api/items/${id}/flatten`),
+  redoItem: (id) => req('POST', `/api/items/${id}/redo`),
   flattenAll: () => req('POST', '/api/flatten/all'),
   setBodyPhoto: (image) => req('POST', '/api/me/photo', { image }),
   clearBodyPhoto: () => req('DELETE', '/api/me/photo'),
