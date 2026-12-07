@@ -2,11 +2,11 @@
 import { h, icon, sheet, toast, confirmSheet, imgUrl, colorDot, fmtDate, daysSince } from '../ui.js';
 import { openTryOn, tryOnAvailable } from '../tryon.js';
 import { state, tax, CAT_META, upsertItem, removeItem } from '../state.js';
-import { api } from '../api.js';
+import { api, switchProfile } from '../api.js';
 import { attrEditor } from '../editor.js';
 import { costPerWear, fmtMoney } from '../insights.js';
 
-const view = { cat: '全部', q: '', sort: 'new', color: null, season: null };
+const view = { cat: '全部', q: '', sort: 'new', color: null, season: null, laundry: false };
 
 export function renderCloset(root) {
   const t = tax();
@@ -15,7 +15,7 @@ export function renderCloset(root) {
   const worn = items.filter((i) => i.wearCount > 0).length;
   const head = h('section.page-head',
     h('div.closet-head',
-      h('div', h('div.eyebrow', greeting()), h('h1.display', '我的衣櫃')),
+      h('div', h('div.eyebrow', greeting(), whoChip()), h('h1.display', '我的衣櫃')),
       h('a.btn.btn-sm', { href: '#/add' }, icon('plus', 'i-sm'), '新增'),
     ),
     h('div.stat-row',
@@ -56,6 +56,7 @@ export function renderCloset(root) {
     if (view.cat !== '全部') list = list.filter((i) => i.category === view.cat);
     if (view.color) list = list.filter((i) => i.colors?.some((c) => c.name === view.color));
     if (view.season) list = list.filter((i) => !i.seasons?.length || i.seasons.includes(view.season));
+    if (view.laundry) list = list.filter((i) => i.laundry);
     if (view.q) {
       const q = view.q.toLowerCase();
       list = list.filter((i) => [i.name, i.subcategory, i.category, i.material, i.pattern, i.brand, ...(i.styles || []), ...(i.colors || []).map((c) => c.name)]
@@ -95,11 +96,26 @@ function itemCard(it, k) {
     // 放在圖片裡（右下角），才不會蓋到下面的名稱
     it.flatStatus === 'pending' && h('span.card-busy', icon('loader-circle', 'i-sm spin'), '整理中')),
   it.favorite && h('span.card-fav', icon('heart')),
-  idle != null && idle > 60 && h('span.card-tag', `${idle} 天沒穿`),
+  it.laundry ? h('span.card-tag.card-wash', icon('washing-machine', 'i-sm'), '待洗') : idle != null && idle > 60 && h('span.card-tag', `${idle} 天沒穿`),
   h('div.card-body',
     h('div.card-name', it.name),
     h('div.card-meta', (it.colors || []).slice(0, 3).map((c) => colorDot(c, palette)), h('span', it.subcategory || it.category)),
   ));
+}
+
+/** 有家人共用時，標題上方顯示現在是誰的衣櫃，點了可以切換 */
+function whoChip() {
+  const ps = state.status?.profiles;
+  if (!ps || ps.length < 2) return null;
+  const cur = ps.find((p) => p.id === (state.status.profile || '')) || ps[0];
+  const label = (p) => p.name || '我';
+  return h('button.chip.chip-sm', { style: { marginLeft: '8px', verticalAlign: 'middle' }, onclick: () => sheet((close) => h('div',
+    h('div.sheet-head', h('h3.display-zh', { style: { fontSize: '24px', margin: 0 } }, '切換衣櫃'),
+      h('button.btn.btn-icon.sheet-close', { onclick: close, 'aria-label': '關閉' }, icon('x'))),
+    h('div', { style: { display: 'grid', gap: '8px' } }, ps.map((p) => h('button.btn.btn-block' + (p === cur ? '' : '.btn-ghost'), {
+      onclick: () => { close(); if (p !== cur) switchProfile(p.id); },
+    }, icon('user-round', 'i-sm'), label(p)))),
+  )) }, icon('users', 'i-sm'), label(cur));
 }
 
 function greeting() {
@@ -137,6 +153,9 @@ function openFilter(redraw) {
         t.seasons.map((s) => h('button.chip', {
           'aria-pressed': String(view.season === s), onclick: () => { view.season = s; redraw(); close(); },
         }, s)))),
+      state.items.some((i) => i.laundry && !i.archived) && h('div.field', h('div.field-label', '洗衣'), h('div.chips.wrap',
+        h('button.chip', { 'aria-pressed': String(view.laundry), onclick: () => { view.laundry = !view.laundry; redraw(); close(); } },
+          icon('washing-machine', 'i-sm'), `只看待洗（${state.items.filter((i) => i.laundry && !i.archived).length}）`))),
     );
   });
 }
@@ -176,6 +195,19 @@ export function openItem(id) {
       },
     }, icon('heart'));
     if (it.favorite) fav.querySelector('svg').style.fill = 'currentColor';
+    // 待洗：洗好之前推薦和旅行打包都不會用到這件
+    const wash = h('button.btn.btn-ghost.btn-icon', {
+      'aria-label': '待洗', title: '待洗', 'aria-pressed': String(!!it.laundry),
+      style: it.laundry ? { color: 'var(--accent)' } : {},
+      onclick: async () => {
+        const v = !it.laundry;
+        const saved = await api.updateItem(it.id, { laundry: v }).catch((e) => toast(e.message, { error: true }));
+        if (!saved) return;
+        upsertItem(saved); Object.assign(it, saved);
+        wash.setAttribute('aria-pressed', String(v)); wash.style.color = v ? 'var(--accent)' : '';
+        toast(v ? '已標成待洗：洗好前不會出現在推薦裡' : '洗好了，回到衣櫃');
+      },
+    }, icon('washing-machine'));
 
     const saveBtn = h('button.btn.btn-accent', { disabled: true, onclick: async () => {
       saveBtn.disabled = true;
@@ -191,7 +223,7 @@ export function openItem(id) {
 
     return h('div',
       h('div.sheet-head', h('span.eyebrow', [it.category, it.subcategory].filter(Boolean).join(' · ')),
-        h('div', { style: { display: 'flex', gap: '8px' } }, fav, h('button.btn.btn-icon.sheet-close', { onclick: close, 'aria-label': '關閉' }, icon('x')))),
+        h('div', { style: { display: 'flex', gap: '8px' } }, wash, fav, h('button.btn.btn-icon.sheet-close', { onclick: close, 'aria-label': '關閉' }, icon('x')))),
       hero,
       h('div.detail-stats',
         h('div.stat', h('b', it.wearCount || 0), h('span', '次穿著')),

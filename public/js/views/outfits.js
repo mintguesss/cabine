@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { state, tax, itemById, loadAll } from '../state.js';
 import { openItem } from './closet.js';
 import { openTryOn, tryOnAvailable } from '../tryon.js';
+import { shareLook } from '../share.js';
 import { tripView } from './trip.js';
 import { lang, locale, t } from '../i18n.js';
 
@@ -28,7 +29,7 @@ function savedWeather() {
 }
 
 async function fetchWeather(lat, lon, place) {
-  const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min&hourly=apparent_temperature&timezone=auto&forecast_days=1`;
   const r = await fetch(u);
   if (!r.ok) throw new Error('天氣服務暫時無法使用');
   const d = await r.json();
@@ -39,6 +40,9 @@ async function fetchWeather(lat, lon, place) {
     hi: Math.round(d.daily.temperature_2m_max[0]), lo: Math.round(d.daily.temperature_2m_min[0]),
     code: d.current.weather_code, at: Date.now(),
   };
+  // 白天（7～22 點）的體感最低／最高：溫差大時推薦會配一件好穿脫的外套
+  const day = (d.hourly?.apparent_temperature || []).slice(7, 23).filter((x) => x != null);
+  if (day.length) { w.dayLo = Math.round(Math.min(...day)); w.dayHi = Math.round(Math.max(...day)); }
   localStorage.setItem(WEATHER_KEY, JSON.stringify(w));
   return w;
 }
@@ -174,7 +178,8 @@ async function generate(root, shuffle = false) {
     const code = w && Date.now() - w.at < 3 * 3600e3 ? w.code : null;
     const rain = code != null && ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95);
     const snow = code != null && ((code >= 71 && code <= 77) || code === 85 || code === 86);
-    const r = await api.suggest({ temp: ctl.temp, occasion: ctl.occasion, anchorId: ctl.anchor, count: 4, seed, rain, snow });
+    const range = code != null && w.dayLo != null ? [w.dayLo, w.dayHi] : null;
+    const r = await api.suggest({ temp: ctl.temp, occasion: ctl.occasion, anchorId: ctl.anchor, count: 4, seed, rain, snow, range });
     ctl.results = r.outfits;
     ctl.gaps = r.gaps;
     // 有全身照時，背景先把試穿模型準備好（按下試穿就不用等載入）
@@ -232,14 +237,16 @@ function lookTitle(items) {
 function lookCard(o, k, root) {
   const items = o.itemIds.map(itemById).filter(Boolean);
   const saved = state.outfits.find((x) => x.itemIds.length === o.itemIds.length && x.itemIds.every((id) => o.itemIds.includes(id)));
+  const art = collage(items, `No. ${String(k + 1).padStart(2, '0')}`);
   return h('article.look', { style: { animationDelay: `${k * 80}ms` } },
-    collage(items, `No. ${String(k + 1).padStart(2, '0')}`),
+    art,
     h('div.look-body',
       h('div.look-head',
         h('div.look-title', lookTitle(items)),
         h('div.look-vote',
           h('button.btn.btn-ghost.btn-icon.btn-sm', { 'aria-label': '喜歡這套', title: '喜歡這套', 'aria-pressed': String(o.vote === 1), onclick: (e) => vote(o, 1, e.currentTarget, root) }, icon('thumbs-up', 'i-sm')),
-          h('button.btn.btn-ghost.btn-icon.btn-sm', { 'aria-label': '不喜歡，少推這種', title: '不喜歡，少推這種', onclick: (e) => vote(o, -1, e.currentTarget, root) }, icon('thumbs-down', 'i-sm')))),
+          h('button.btn.btn-ghost.btn-icon.btn-sm', { 'aria-label': '不喜歡，少推這種', title: '不喜歡，少推這種', onclick: (e) => vote(o, -1, e.currentTarget, root) }, icon('thumbs-down', 'i-sm')),
+          h('button.btn.btn-ghost.btn-icon.btn-sm', { 'aria-label': '分享這套', title: '分享這套', onclick: () => shareLook(art, lookTitle(items), o.reasons) }, icon('share-2', 'i-sm')))),
       h('ul.look-reasons', o.reasons.map((r) => h('li', r))),
       h('div.look-items', items.map((i) => h('button.chip.chip-sm', { onclick: () => openItem(i.id) }, i.subcategory || i.name))),
       h('div.look-actions',
@@ -273,10 +280,13 @@ function savedList(root) {
   if (!state.outfits.length) return h('div.empty', h('h3', '還沒有收藏'), h('p', '在推薦裡按「收藏」，喜歡的組合會留在這裡。'));
   return h('div.looks', state.outfits.map((o, k) => {
     const items = o.itemIds.map(itemById).filter(Boolean);
+    const art = collage(items, o.occasion || '');
     return h('article.look', { style: { animationDelay: `${k * 60}ms` } },
-      collage(items, o.occasion || ''),
+      art,
       h('div.look-body',
-        h('div.look-title', o.name || lookTitle(items)),
+        h('div.look-head',
+          h('div.look-title', o.name || lookTitle(items)),
+          h('div.look-vote', h('button.btn.btn-ghost.btn-icon.btn-sm', { 'aria-label': '分享這套', title: '分享這套', onclick: () => shareLook(art, o.name || lookTitle(items), o.note ? [o.note] : []) }, icon('share-2', 'i-sm')))),
         h('div.look-actions',
           h('button.btn.btn-ghost.btn-sm', { onclick: async () => {
             try { await api.deleteOutfit(o.id); await loadAll(); renderOutfits(root, new URLSearchParams()); } catch (e) { toast(e.message, { error: true }); }

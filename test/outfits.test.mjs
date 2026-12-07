@@ -1,7 +1,7 @@
 // 穿搭推薦、旅行打包、偏好學習的規則測試（不需要模型，幾毫秒跑完）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suggestOutfits, planTrip, buildPrefs, wardrobeGaps } from '../lib/outfits.js';
+import { suggestOutfits, planTrip, buildPrefs, wardrobeGaps, swingOf } from '../lib/outfits.js';
 
 const item = (id, category, subcategory, color, extra = {}) => ({
   id, category, subcategory, name: color + subcategory, colors: [{ name: color }], pattern: '素色',
@@ -85,4 +85,23 @@ test('休閒襯衫敞開穿，自動配素色內搭', () => {
     assert.equal(tops[0].subcategory, 'T恤'); // 短袖襯衫配短袖、素色的 T 恤，排在襯衫前面（裡層）
     assert.ok(o.reasons.some((r) => r.includes('敞開穿')), o.reasons.join(' / '));
   }
+});
+
+test('早晚溫差大：溫暖的天也配一件好穿脫的外套', () => {
+  const plain = suggestOutfits(closet, { temp: 25, count: 3 });
+  assert.ok(plain.every((o) => !o.itemIds.some((id) => id.startsWith('o'))));
+  const swing = suggestOutfits(closet, { temp: 25, range: [14, 26], count: 3 });
+  for (const o of swing) {
+    assert.ok(o.itemIds.includes('o2'), '要是薄的牛仔外套，不是大衣');
+    assert.ok(o.reasons.some((r) => /早晚溫差/.test(r)));
+  }
+  assert.equal(swingOf([18, 22], { outer: 'no' }), null); // 溫差小
+  assert.equal(swingOf([22, 31], { outer: 'no' }), null); // 早晚也不涼
+  assert.equal(swingOf([5, 13], { outer: 'yes' }), null); // 本來就要穿外套
+});
+
+test('待洗的衣服不會被推薦', () => {
+  const wash = closet.map((i) => (i.id === 'b1' ? { ...i, laundry: true } : i));
+  const r = suggestOutfits(wash, { temp: 20, count: 4 });
+  assert.ok(r.length && r.every((o) => !o.itemIds.includes('b1')));
 });

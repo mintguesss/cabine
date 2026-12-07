@@ -32,7 +32,7 @@ export function resetDemo() {
 }
 
 const EDITABLE = ['name', 'category', 'subcategory', 'colors', 'pattern', 'material', 'styles', 'sleeve', 'warmth', 'formality',
-  'seasons', 'occasions', 'visible', 'notes', 'favorite', 'brand', 'price', 'link', 'archived'];
+  'seasons', 'occasions', 'visible', 'notes', 'favorite', 'brand', 'price', 'link', 'archived', 'laundry'];
 
 function recountWears() {
   const count = new Map(), last = new Map();
@@ -70,8 +70,8 @@ const routes = [
     return { ok: true };
   }],
   ['POST', /^\/api\/outfits\/suggest$/, (b) => {
-    const { temp = null, occasion = '日常', styles = [], anchorId = null, count = 4, seed = 0, rain = false, snow = false } = b;
-    const outfits = suggestOutfits(db.items, { temp: temp == null ? null : Number(temp), occasion, styles, anchorId, seed: Number(seed) || 0, count: Math.min(8, count), rain: !!rain, snow: !!snow, prefs: prefs() });
+    const { temp = null, occasion = '日常', styles = [], anchorId = null, count = 4, seed = 0, rain = false, snow = false, range = null } = b;
+    const outfits = suggestOutfits(db.items, { temp: temp == null ? null : Number(temp), occasion, styles, anchorId, seed: Number(seed) || 0, count: Math.min(8, count), rain: !!rain, snow: !!snow, range, prefs: prefs() });
     return { outfits, gaps: wardrobeGaps(db.items) };
   }],
   ['POST', /^\/api\/outfits\/feedback$/, ({ itemIds, v }) => {

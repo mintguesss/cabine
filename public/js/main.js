@@ -1,6 +1,6 @@
 // 進入點：路由（#/closet、#/add…）、登入、離線狀態、service worker。
 import { h, icon, toast } from './ui.js';
-import { api, DEMO } from './api.js';
+import { api, DEMO, profile, switchProfile } from './api.js';
 import { state, loadAll, onChange } from './state.js';
 import { renderCloset } from './views/closet.js';
 import { renderAdd } from './views/add.js';
@@ -39,6 +39,8 @@ function route() {
 async function refreshStatus() {
   try {
     state.status = await api.status();
+    // 這支手機記得的人已經被刪掉了：回到第一個人
+    if (state.status.profiles && profile() && state.status.profile !== profile()) { switchProfile(''); return; }
   } catch (e) {
     if (e.code === 'offline') { state.offline = true; return; }
     throw e;

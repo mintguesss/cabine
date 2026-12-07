@@ -4,6 +4,15 @@ export class ApiError extends Error {
   constructor(message, status, code) { super(message); this.status = status; this.code = code; }
 }
 
+/** 家人共用：這支手機目前看誰的衣櫃（空字串＝第一個人） */
+const PROFILE_KEY = 'cabine-profile';
+export const profile = () => localStorage.getItem(PROFILE_KEY) || '';
+export function switchProfile(id) {
+  if (id) localStorage.setItem(PROFILE_KEY, id); else localStorage.removeItem(PROFILE_KEY);
+  location.hash = '#/closet';
+  location.reload();
+}
+
 /** 線上試用版（GitHub Pages）：沒有伺服器，資料存在瀏覽器裡。 */
 export const DEMO = !!window.CABINE_DEMO;
 
@@ -16,7 +25,7 @@ async function req(method, url, body) {
   try {
     res = await fetch(url, {
       method,
-      headers: { 'x-lang': lang, ...(body ? { 'content-type': 'application/json' } : {}) },
+      headers: { 'x-lang': lang, 'x-profile': profile(), ...(body ? { 'content-type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
       credentials: 'same-origin',
     });
@@ -61,7 +70,23 @@ export const api = {
   pushSubscribe: (b) => req('POST', '/api/push/subscribe', b),
   pushUnsubscribe: (endpoint) => req('POST', '/api/push/unsubscribe', { endpoint }),
   pushTest: (endpoint) => req('POST', '/api/push/test', { endpoint }),
+  addProfile: (name) => req('POST', '/api/profiles', { name }),
+  renameProfile: (id, name) => req('PATCH', `/api/profiles/${id || 'me'}`, { name }),
+  deleteProfile: (id) => req('DELETE', `/api/profiles/${id}`),
 };
+
+/** 從備份檔還原：apply=false 只回報裡面有什麼，apply=true 才取代目前的衣櫃 */
+export async function restoreBackup(file, apply) {
+  let res;
+  try {
+    res = await fetch('/api/backup/restore' + (apply ? '?apply=1' : ''), {
+      method: 'POST', headers: { 'content-type': 'application/gzip', 'x-lang': lang, 'x-profile': profile() }, body: file, credentials: 'same-origin',
+    });
+  } catch { throw new ApiError(t('連不上伺服器'), 0, 'offline'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data.error || t('錯誤 {n}', { n: res.status }), res.status);
+  return data;
+}
 
 /**
  * 送出照片或連結，逐行讀取伺服器回報的進度（NDJSON）。
@@ -75,7 +100,7 @@ export async function analyze(body, onEvent, signal) {
   }
   let res;
   try {
-    res = await fetch('/api/analyze', { method: 'POST', headers: { 'content-type': 'application/json', 'x-lang': lang }, body: JSON.stringify(body), signal });
+    res = await fetch('/api/analyze', { method: 'POST', headers: { 'content-type': 'application/json', 'x-lang': lang, 'x-profile': profile() }, body: JSON.stringify(body), signal });
   } catch (e) {
     if (e.name === 'AbortError') return;
     throw new ApiError(t('連不上伺服器'), 0, 'offline');
@@ -115,10 +140,11 @@ export async function fileToDataUrl(file, max = 2000) {
 }
 
 // ---------- 離線副本 ----------
-const CACHE_KEY = 'closet-cache-v1';
+// 每個人的離線副本分開放
+const cacheKey = () => 'closet-cache-v1' + (profile() ? ':' + profile() : '');
 export function cacheLoad() {
-  try { return JSON.parse(localStorage.getItem(CACHE_KEY)) || null; } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(cacheKey())) || null; } catch { return null; }
 }
 export function cacheSave(data) {
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch { /* 空間不夠就算了 */ }
+  try { localStorage.setItem(cacheKey(), JSON.stringify(data)); } catch { /* 空間不夠就算了 */ }
 }

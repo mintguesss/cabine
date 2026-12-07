@@ -1,9 +1,10 @@
 // Service worker：介面檔案先用網路、失敗用快取；衣物圖片檔名不會變，快取優先（離線也看得到衣櫃）。
-const SHELL_CACHE = 'cabine-shell-v4';
+const SHELL_CACHE = 'cabine-shell-v6';
 const IMG_CACHE = 'cabine-images-v1';
+const SHARE_CACHE = 'cabine-share';
 const SHELL = [
   './', 'index.html', 'styles.css', 'sprite.svg', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
-  'js/main.js', 'js/api.js', 'js/ui.js', 'js/state.js', 'js/editor.js', 'js/tryon.js', 'js/i18n.js', 'js/i18n/en.js', 'js/insights.js', 'js/notify.js', 'js/install.js', 'js/demo.js',
+  'js/main.js', 'js/api.js', 'js/ui.js', 'js/state.js', 'js/editor.js', 'js/tryon.js', 'js/i18n.js', 'js/i18n/en.js', 'js/insights.js', 'js/notify.js', 'js/install.js', 'js/share.js', 'js/demo.js',
   'js/views/closet.js', 'js/views/add.js', 'js/views/outfits.js', 'js/views/journal.js', 'js/views/settings.js', 'js/views/trip.js',
 ];
 
@@ -12,7 +13,7 @@ self.addEventListener('install', (e) => {
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => ![SHELL_CACHE, IMG_CACHE].includes(k)).map((k) => caches.delete(k))))
+    .then((keys) => Promise.all(keys.filter((k) => ![SHELL_CACHE, IMG_CACHE, SHARE_CACHE].includes(k)).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -21,6 +22,20 @@ self.addEventListener('fetch', (e) => {
   // 路徑以 service worker 所在的資料夾為準（線上試用版放在 /cabine/ 底下）
   const base = new URL('./', self.registration.scope).pathname;
   const rel = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname;
+  // 從其他 App「分享」到 Cabine（Android）：照片和連結先放進快取，再打開新增頁去讀
+  if (e.request.method === 'POST' && url.origin === location.origin && rel === 'share') {
+    e.respondWith((async () => {
+      const form = await e.request.formData();
+      const c = await caches.open(SHARE_CACHE);
+      for (const k of await c.keys()) await c.delete(k);
+      const files = form.getAll('photos').filter((f) => f && f.size);
+      await Promise.all(files.slice(0, 10).map((f, i) => c.put(`share/${i}`, new Response(f, { headers: { 'content-type': f.type || 'image/jpeg' } }))));
+      const meta = { title: form.get('title') || '', text: form.get('text') || '', url: form.get('url') || '', files: Math.min(files.length, 10) };
+      await c.put('share/meta', new Response(JSON.stringify(meta), { headers: { 'content-type': 'application/json' } }));
+      return Response.redirect(new URL('./#/add?shared=1', self.registration.scope).href, 303);
+    })());
+    return;
+  }
   if (e.request.method !== 'GET' || url.origin !== location.origin || rel.startsWith('api/')) return;
 
   if (rel.startsWith('images/') || rel.startsWith('vendor/')) {

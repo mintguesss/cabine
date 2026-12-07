@@ -10,8 +10,33 @@ let queue = [];       // 還沒處理的照片（多選時）
 let session = null;   // 目前這張照片的辨識狀態
 let abort = null;
 
+/** 從其他 App 分享進來的照片或連結（service worker 先放在快取裡） */
+async function takeShared() {
+  if (!('caches' in window)) return null;
+  const c = await caches.open('cabine-share');
+  const metaRes = await c.match('share/meta');
+  if (!metaRes) return null;
+  const meta = await metaRes.json();
+  const files = [];
+  for (let i = 0; i < meta.files; i++) {
+    const r = await c.match(`share/${i}`);
+    if (r) { const b = await r.blob(); files.push(new File([b], `shared-${i}.jpg`, { type: b.type || 'image/jpeg' })); }
+  }
+  for (const k of await c.keys()) await c.delete(k);
+  // 購物 App 分享時網址常常混在文字裡
+  const url = meta.url || (`${meta.text} ${meta.title}`.match(/https?:\/\/\S+/) || [])[0] || '';
+  return { files, url };
+}
+
 export function renderAdd(root) {
   if (session) return renderSession(root);
+  if (/[?&]shared=1/.test(location.hash)) {
+    history.replaceState(null, '', location.pathname + '#/add');
+    takeShared().then((s) => {
+      if (!s) return;
+      if (s.files.length) { queue = s.files; nextPhoto(root); } else if (s.url) start({ url: s.url }, root);
+    }).catch((e) => toast(e.message, { error: true }));
+  }
   const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, onchange: (e) => pick(e.target.files) });
   const gallery = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: (e) => pick(e.target.files) });
   const linkIn = h('input.input', { type: 'url', placeholder: '貼上商品網址或圖片網址', inputmode: 'url', autocomplete: 'off' });

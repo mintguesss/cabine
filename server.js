@@ -10,6 +10,7 @@ import { analyzePhoto, analyzeRegion, getTemp, dropTemp, localStatus, reprocessI
 import { fetchProduct, LinkError, isPrivateIp } from './lib/product.js';
 import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip } from './lib/outfits.js';
 import * as store from './lib/store.js';
+import * as backup from './lib/backup.js';
 import { claudeAvailable, usageSummary, AIError } from './lib/claude.js';
 import * as flatten from './lib/flatten.js';
 import { PALETTE } from './lib/colors.js';
@@ -73,6 +74,8 @@ app.post('/api/login', (req, res) => {
 app.post('/api/logout', (_req, res) => { res.setHeader('Set-Cookie', 'closet_auth=; Path=/; Max-Age=0'); res.json({ ok: true }); });
 
 app.use(express.static(path.join(here, 'public'), { index: 'index.html' }));
+// 分享到 Cabine 時 service worker 會先接走；還沒裝好 service worker 的話至少打開新增頁
+app.post('/share', (_req, res) => res.redirect(303, '/#/add'));
 // 字型（自己架，離線也能用）
 for (const font of ['fraunces', 'noto-serif-tc']) {
   app.use('/vendor/' + font, express.static(path.join(here, 'node_modules/@fontsource', font), { maxAge: '30d' }));
@@ -88,6 +91,12 @@ app.use((req, res, next) => {
 });
 
 app.use('/images', express.static(store.IMAGE_DIR, { maxAge: '365d', immutable: true }));
+
+// 家人共用：x-profile 指定是誰的衣櫃（沒有或不存在＝第一個人）
+app.use((req, _res, next) => {
+  const p = String(req.get('x-profile') || '');
+  store.withProfile(store.profileExists(p) ? p : '', next);
+});
 
 // ---------- 狀態與分類 ----------
 const SUB_BY_CAT = Object.fromEntries(CATEGORIES.map((c) => [c, [...new Set(SUBCATEGORIES.filter((s) => s.category === c).map((s) => s.zh))]]));
@@ -108,6 +117,8 @@ app.get('/api/status', async (req, res) => {
     tryon: { available: flatten.flattenAvailable(), photo: settings.bodyPhoto ? '/images/' + settings.bodyPhoto : null },
     season: seasonOf(),
     calendar: settings.calendarUrl || '',
+    profiles: store.listProfiles(),
+    profile: store.currentProfile(),
     taxonomy: {
       categories: CATEGORIES, subcategories: SUB_BY_CAT, colors: PALETTE, patterns: PATTERN_NAMES,
       materials: MATERIAL_NAMES, styles: STYLE_NAMES, occasions: OCCASIONS, seasons: SEASONS,
@@ -126,6 +137,25 @@ app.patch('/api/settings', async (req, res) => {
     patch.calendarUrl = u || null;
   }
   res.json(await store.updateSettings(patch));
+});
+
+// ---------- 家人共用 ----------
+const profileName = (req) => String(req.body?.name || '').trim().slice(0, 20);
+app.post('/api/profiles', async (req, res) => {
+  const name = profileName(req);
+  if (!name) return res.status(400).json({ error: '請輸入名字' });
+  if (store.listProfiles().length >= 8) return res.status(400).json({ error: '最多 8 個人' });
+  res.json(await store.addProfile(name));
+});
+app.patch('/api/profiles/:id', async (req, res) => {
+  const id = req.params.id === 'me' ? '' : req.params.id;
+  const name = profileName(req);
+  if (!name) return res.status(400).json({ error: '請輸入名字' });
+  const r = await store.renameProfile(id, name);
+  r ? res.json(r) : res.status(404).json({ error: '找不到這個人' });
+});
+app.delete('/api/profiles/:id', async (req, res) => {
+  (await store.deleteProfile(req.params.id)) ? res.json({ ok: true }) : res.status(400).json({ error: '第一個人不能刪除' });
 });
 
 // ---------- 行事曆與每日通知 ----------
@@ -290,10 +320,10 @@ app.delete('/api/items/:id', async (req, res) => {
 
 // ---------- 穿搭 ----------
 app.post('/api/outfits/suggest', (req, res) => {
-  const { temp = null, occasion = '日常', styles = [], anchorId = null, count = 4, seed = 0, rain = false, snow = false } = req.body || {};
+  const { temp = null, occasion = '日常', styles = [], anchorId = null, count = 4, seed = 0, rain = false, snow = false, range = null } = req.body || {};
   const items = store.listItems();
   const prefs = buildPrefs(store.listFeedback(), store.listWears());
-  const outfits = suggestOutfits(items, { temp: temp == null ? null : Number(temp), occasion, styles, anchorId, seed: Number(seed) || 0, count: Math.min(8, count), rain: !!rain, snow: !!snow, prefs });
+  const outfits = suggestOutfits(items, { temp: temp == null ? null : Number(temp), occasion, styles, anchorId, seed: Number(seed) || 0, count: Math.min(8, count), rain: !!rain, snow: !!snow, range, prefs });
   res.json({ outfits, gaps: wardrobeGaps(items) });
 });
 
@@ -360,6 +390,26 @@ app.post('/api/tryon/prepare', (req, res) => {
     .map((ids) => (Array.isArray(ids) ? ids : []).map(store.getItem).filter(Boolean));
   flatten.prepareTryOn(lists).catch((e) => console.warn('試穿預先載入失敗：', e.message));
   res.json({ ok: true });
+});
+
+// ---------- 備份／還原 ----------
+app.get('/api/backup', async (_req, res) => {
+  const gz = await backup.createBackup();
+  res.setHeader('Content-Type', 'application/gzip');
+  res.setHeader('Content-Disposition', `attachment; filename="cabine-backup-${new Date().toISOString().slice(0, 10)}.tar.gz"`);
+  res.end(gz);
+});
+const rawBackup = express.raw({ type: () => true, limit: '2gb' });
+// 先看備份裡有什麼（給使用者確認），?apply=1 才真的取代
+app.post('/api/backup/restore', rawBackup, async (req, res) => {
+  if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: '沒有收到備份檔' });
+  if (req.query.apply !== '1') {
+    const { db } = backup.inspectBackup(req.body);
+    return res.json({ items: db.items.length, outfits: (db.outfits || []).length, wears: (db.wears || []).length });
+  }
+  const r = await serial(() => backup.restoreBackup(req.body));
+  console.log(`已從備份還原：${r.items} 件衣物（原本的衣櫃存在 data/${r.savedAs}）`);
+  res.json(r);
 });
 
 app.get('/api/wears', (_req, res) => res.json(store.listWears()));

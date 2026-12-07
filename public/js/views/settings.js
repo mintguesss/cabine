@@ -1,6 +1,6 @@
 // 設定：辨識引擎（本機／Claude）、AI 整理、試穿用的全身照、天氣位置、外觀、登出。
-import { h, icon, toast } from '../ui.js';
-import { api } from '../api.js';
+import { h, icon, toast, confirmSheet, sheet } from '../ui.js';
+import { api, restoreBackup, profile, switchProfile } from '../api.js';
 import { state } from '../state.js';
 import { searchCity, useCity, useLocation } from './outfits.js';
 import { bodyPhotoPanel } from '../tryon.js';
@@ -96,6 +96,9 @@ export function renderSettings(root, refreshStatus) {
     h('h2.section-title', '語言', ' · Language'),
     h('div.seg', LANGS.map(([k, l]) => h('button', { 'aria-pressed': String(lang === k), onclick: () => { if (k !== lang) setLang(k); } }, l))),
 
+    !demo && st?.profiles && h('h2.section-title', '家人共用'),
+    !demo && st?.profiles && profilesPanel(st, root, refreshStatus),
+
     h('h2.section-title', '帳號與資料'),
     h('div.panel',
       h('div.kv', h('span', '衣物'), h('span', `${state.items.length} 件`)),
@@ -103,6 +106,7 @@ export function renderSettings(root, refreshStatus) {
       h('div.kv', h('span', '資料存放'), h('span', demo ? '這個瀏覽器（線上試用版）' : '伺服器 data/ 資料夾（手機保留離線副本）')),
       !demo && h('div.kv', h('span', '登入保護'), h('span', st?.passwordSet ? '已啟用' : '未設定（只允許本機與區網）')),
     ),
+    !demo && backupPanel(),
     st?.passwordSet && h('button.btn.btn-ghost.btn-block', { style: { marginTop: '14px' }, onclick: async () => {
       await api.logout().catch(() => {}); location.reload();
     } }, icon('lock', 'i-sm'), '登出'),
@@ -128,5 +132,82 @@ function flattenPanel(st, root, refreshStatus) {
       catch (e) { toast(e.message, { error: true }); }
     } }, icon('wand-sparkles', 'i-sm'), `整理全部 ${missing} 件`),
     h('p.note', '用本機的 FLUX.2 [klein] 4B 把皺皺、歪歪的衣服照片重畫成正面、攤平的商品圖，不用錢、照片不外傳。AI 可能會改到細節（印花、字樣），每件都可以切回去背圖或原照，也能重新整理換一張。'),
+  );
+}
+
+/** 備份整個衣櫃（衣物、照片、穿搭、紀錄）成一個檔案，或從備份還原 */
+function backupPanel() {
+  const input = h('input', { type: 'file', accept: '.gz,.tgz,application/gzip', hidden: true, onchange: async () => {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const info = await restoreBackup(file, false);
+      const ok = await confirmSheet({
+        title: '用這份備份取代目前的衣櫃？',
+        body: `備份裡有 ${info.items} 件衣物、${info.outfits} 套穿搭、${info.wears} 筆穿著紀錄。目前的衣櫃會先自動存一份到伺服器的 data/backups/。`,
+        ok: '還原', danger: true,
+      });
+      if (!ok) return;
+      const r = await restoreBackup(file, true);
+      toast(`已還原 ${r.items} 件衣物`);
+      setTimeout(() => location.reload(), 800);
+    } catch (e) { toast(e.message, { error: true }); }
+  } });
+  return h('div.panel', { style: { marginTop: '14px' } },
+    h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' } },
+      h('a.btn.btn-sm', { href: '/api/backup', download: '' }, icon('download', 'i-sm'), '下載備份'),
+      h('button.btn.btn-sm.btn-ghost', { onclick: () => input.click() }, icon('upload', 'i-sm'), '從備份還原'),
+    ),
+    input,
+    h('p.note', '備份是一個 .tar.gz 檔，包含所有衣物、照片、穿搭和穿著紀錄，換電腦或重灌時用。不含每日通知的訂閱。'),
+  );
+}
+
+/** 輸入名字的小視窗 */
+export function askName(title, value = '') {
+  return new Promise((resolve) => {
+    let done = false;
+    sheet((close) => {
+      const input = h('input.input', { value, maxLength: 20, placeholder: '名字', onkeydown: (e) => { if (e.key === 'Enter') ok(); } });
+      const ok = () => { const v = input.value.trim(); if (!v) return; done = true; resolve(v); close(); };
+      setTimeout(() => input.focus(), 50);
+      return h('div',
+        h('h3.display-zh', { style: { fontSize: '24px' } }, title),
+        input,
+        h('div', { style: { display: 'grid', gap: '10px', marginTop: '18px' } },
+          h('button.btn.btn-accent.btn-block', { onclick: ok }, '確定'),
+          h('button.btn.btn-ghost.btn-block', { onclick: () => close() }, '取消')));
+    }, { onClose: () => { if (!done) resolve(null); } });
+  });
+}
+
+/** 家人共用：每個人有自己的衣櫃、穿搭、紀錄、全身照和行事曆；辨識引擎等設定共用 */
+function profilesPanel(st, root, refreshStatus) {
+  const cur = st.profile || '';
+  const label = (p) => p.name || (p.id ? '' : '我');
+  const redraw = async () => { await refreshStatus(); renderSettings(root, refreshStatus); };
+  return h('div.panel',
+    st.profiles.map((p) => h('div.kv',
+      h('span', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, icon('user-round', 'i-sm'), label(p), p.id === cur && h('span.chip.chip-sm.on', '目前')),
+      h('span', { style: { display: 'flex', gap: '6px' } },
+        p.id !== cur && h('button.chip.chip-sm', { onclick: () => switchProfile(p.id) }, '切換'),
+        h('button.btn.btn-ghost.btn-icon.btn-sm', { 'aria-label': '改名', title: '改名', onclick: async () => {
+          const name = await askName('改名', label(p));
+          if (!name) return;
+          try { await api.renameProfile(p.id, name); await redraw(); } catch (e) { toast(e.message, { error: true }); }
+        } }, icon('pencil', 'i-sm')),
+        p.id && h('button.btn.btn-ghost.btn-icon.btn-sm', { 'aria-label': '刪除', title: '刪除', onclick: async () => {
+          const ok = await confirmSheet({ title: `刪除「${label(p)}」？`, body: '這個人的衣物、照片、穿搭和穿著紀錄都會刪除，無法復原。建議先下載備份。', ok: '刪除', danger: true });
+          if (!ok) return;
+          try { await api.deleteProfile(p.id); if (p.id === profile()) switchProfile(''); else await redraw(); } catch (e) { toast(e.message, { error: true }); }
+        } }, icon('trash-2', 'i-sm')),
+      ))),
+    h('button.btn.btn-ghost.btn-block.btn-sm', { style: { marginTop: '12px' }, onclick: async () => {
+      const name = await askName('新增家人');
+      if (!name) return;
+      try { const p = await api.addProfile(name); toast(`已新增「${name}」`); switchProfile(p.id); } catch (e) { toast(e.message, { error: true }); }
+    } }, icon('user-plus', 'i-sm'), '新增家人'),
+    h('p.note', '每個人有自己的衣櫃、穿搭建議、穿著紀錄、試穿全身照和行事曆。這支手機會記得上次選的人。'),
   );
 }

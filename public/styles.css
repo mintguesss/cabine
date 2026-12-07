@@ -215,6 +215,8 @@ a { color: inherit; text-decoration: none; }
 .card-meta .swatch { width: 9px; height: 9px; }
 .card-fav { position: absolute; top: 8px; right: 8px; color: var(--danger); z-index: 1; }
 .card-fav .i { fill: currentColor; width: 15px; height: 15px; }
+.card-tag.card-wash { display: inline-flex; align-items: center; gap: 3px; color: var(--accent); }
+.card-tag.card-wash .i { width: 12px; height: 12px; }
 .card-tag { position: absolute; top: 8px; left: 8px; z-index: 1; font-size: 10.5px; font-weight: 600; padding: 3px 7px; border-radius: 7px; background: color-mix(in srgb, var(--card) 88%, transparent); color: var(--ink-2); }
 .card-busy { position: absolute; inset: auto 8px 8px auto; z-index: 1; display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; padding: 3px 7px; border-radius: 7px; background: color-mix(in srgb, var(--card) 90%, transparent); color: var(--accent); }
 
