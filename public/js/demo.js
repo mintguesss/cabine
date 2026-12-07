@@ -1,0 +1,120 @@
+// 線上試用版（GitHub Pages）的「伺服器」：示範衣櫃存在這個瀏覽器的 localStorage，推薦在瀏覽器裡算。
+// 只有 scripts/build-demo.mjs 打包出來的網站會載入（index.html 設了 window.CABINE_DEMO）。
+import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip } from './demo-lib/outfits.js';
+import { t } from './i18n.js';
+
+const KEY = 'cabine-demo-v1';
+let db = null, taxonomy = null;
+
+class DemoError extends Error {
+  constructor(message, status = 400) { super(message); this.status = status; }
+}
+const NEEDS_INSTALL = () => new DemoError(t('線上試用版不能用這個功能：在自己的電腦安裝 Cabine，就能拍照辨識、AI 整理和試穿。'), 400);
+
+async function load() {
+  if (db) return;
+  const [closet, tx] = await Promise.all([
+    fetch('demo/closet.json').then((r) => r.json()),
+    fetch('demo/taxonomy.json').then((r) => r.json()),
+  ]);
+  taxonomy = tx;
+  try { db = JSON.parse(localStorage.getItem(KEY)); } catch { db = null; }
+  if (!db?.items) db = { ...structuredClone(closet), settings: {} };
+}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* 空間不夠就算了 */ } };
+const prefs = () => buildPrefs(db.feedback, db.wears);
+const id = () => Math.random().toString(16).slice(2, 10) + Date.now().toString(16).slice(-8);
+
+/** 回到示範衣櫃的初始狀態。 */
+export function resetDemo() {
+  localStorage.removeItem(KEY);
+  db = null;
+}
+
+const EDITABLE = ['name', 'category', 'subcategory', 'colors', 'pattern', 'material', 'styles', 'sleeve', 'warmth', 'formality',
+  'seasons', 'occasions', 'visible', 'notes', 'favorite', 'brand', 'price', 'link', 'archived'];
+
+function recountWears() {
+  const count = new Map(), last = new Map();
+  for (const w of db.wears) for (const i of w.itemIds) {
+    count.set(i, (count.get(i) || 0) + 1);
+    if (!last.has(i) || w.date > last.get(i)) last.set(i, w.date);
+  }
+  for (const it of db.items) { it.wearCount = count.get(it.id) || 0; it.lastWorn = last.get(it.id) || null; }
+}
+
+const routes = [
+  ['GET', /^\/api\/status$/, () => ({
+    auth: 'ok', passwordSet: false, demo: true,
+    engines: { local: { available: false, devices: null, note: null }, claude: { available: false, usage: null } },
+    engine: 'demo',
+    flatten: { available: false, queued: 0, auto: false },
+    tryon: { available: false, photo: null },
+    season: seasonOf(), calendar: '', taxonomy,
+  })],
+  ['PATCH', /^\/api\/settings$/, (b) => { Object.assign(db.settings, b); return db.settings; }],
+  ['GET', /^\/api\/today/, () => ({ events: [], occasion: null })],
+  ['GET', /^\/api\/items$/, () => db.items],
+  ['PATCH', /^\/api\/items\/(\w+)$/, (b, [itemId]) => {
+    const it = db.items.find((i) => i.id === itemId);
+    if (!it) throw new DemoError(t('找不到這件衣物'), 404);
+    for (const k of EDITABLE) if (k in b) it[k] = b[k];
+    it.updatedAt = new Date().toISOString();
+    return it;
+  }],
+  ['DELETE', /^\/api\/items\/(\w+)$/, (_b, [itemId]) => {
+    db.items = db.items.filter((i) => i.id !== itemId);
+    db.wears = db.wears.map((w) => ({ ...w, itemIds: w.itemIds.filter((x) => x !== itemId) })).filter((w) => w.itemIds.length);
+    db.outfits = db.outfits.filter((o) => !o.itemIds.includes(itemId));
+    db.feedback = db.feedback.filter((f) => !f.itemIds.includes(itemId));
+    return { ok: true };
+  }],
+  ['POST', /^\/api\/outfits\/suggest$/, (b) => {
+    const { temp = null, occasion = '日常', styles = [], anchorId = null, count = 4, seed = 0, rain = false, snow = false } = b;
+    const outfits = suggestOutfits(db.items, { temp: temp == null ? null : Number(temp), occasion, styles, anchorId, seed: Number(seed) || 0, count: Math.min(8, count), rain: !!rain, snow: !!snow, prefs: prefs() });
+    return { outfits, gaps: wardrobeGaps(db.items) };
+  }],
+  ['POST', /^\/api\/outfits\/feedback$/, ({ itemIds, v }) => {
+    const key = [...itemIds].sort().join(',');
+    db.feedback = db.feedback.filter((f) => [...f.itemIds].sort().join(',') !== key);
+    db.feedback.unshift({ itemIds, v: v > 0 ? 1 : -1, at: new Date().toISOString() });
+    return db.feedback[0];
+  }],
+  ['POST', /^\/api\/trip$/, (b) => {
+    const days = (b.days || []).slice(0, 21).map((d) => ({ date: String(d.date || '').slice(0, 10), temp: d.temp == null ? null : Number(d.temp), rain: !!d.rain, snow: !!d.snow }));
+    if (!days.length) throw new DemoError(t('至少要一天'));
+    return planTrip(db.items, { days, occasion: b.occasion || '旅行', prefs: prefs() });
+  }],
+  ['GET', /^\/api\/outfits$/, () => db.outfits],
+  ['POST', /^\/api\/outfits$/, ({ itemIds, name = '', note = '', occasion = null }) => {
+    if (!itemIds?.length) throw new DemoError(t('穿搭至少要有一件衣物'));
+    const rec = { id: id(), itemIds, name, note, occasion, createdAt: new Date().toISOString() };
+    db.outfits.unshift(rec);
+    return rec;
+  }],
+  ['DELETE', /^\/api\/outfits\/(\w+)$/, (_b, [oid]) => { db.outfits = db.outfits.filter((o) => o.id !== oid); return { ok: true }; }],
+  ['GET', /^\/api\/wears$/, () => db.wears],
+  ['POST', /^\/api\/wears$/, ({ itemIds, date = new Date().toISOString().slice(0, 10), outfitId = null }) => {
+    if (!itemIds?.length) throw new DemoError(t('沒有選衣物'));
+    db.wears = db.wears.filter((w) => w.date !== date);
+    db.wears.unshift({ date, itemIds, outfitId });
+    recountWears();
+    return db.wears[0];
+  }],
+  ['POST', /^\/api\/(login|logout)$/, () => ({ ok: true })],
+];
+
+/** 和 fetch 版的 req 一樣：回傳資料或丟出 { message, status }。 */
+export async function demoReq(method, url, body = {}) {
+  await load();
+  const pathname = url.split('?')[0];
+  for (const [m, re, fn] of routes) {
+    const hit = m === method && pathname.match(re);
+    if (!hit) continue;
+    const data = fn(body || {}, hit.slice(1));
+    if (method !== 'GET') save();
+    return structuredClone(data);
+  }
+  throw NEEDS_INSTALL();
+}
+export { NEEDS_INSTALL };

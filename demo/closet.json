@@ -1,0 +1,975 @@
+{
+ "items": [
+  {
+   "name": "炭灰千鳥格西裝外套",
+   "category": "外套",
+   "subcategory": "西裝外套",
+   "colors": [
+    {
+     "hex": "#2f2c2a",
+     "name": "炭灰",
+     "share": 0.7
+    },
+    {
+     "hex": "#7e898f",
+     "name": "灰",
+     "share": 0.15
+    },
+    {
+     "hex": "#aabec6",
+     "name": "銀",
+     "share": 0.15
+    }
+   ],
+   "pattern": "千鳥格",
+   "material": "機能布料",
+   "styles": [
+    "龐克"
+   ],
+   "sleeve": "無袖",
+   "warmth": 2,
+   "formality": 4,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "上班",
+    "約會",
+    "正式場合"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "1d09c38ca6b002bd",
+   "images": {
+    "cutout": "1d09c38ca6b002bd-cutout.webp",
+    "thumb": "1d09c38ca6b002bd-thumb.webp",
+    "context": "1d09c38ca6b002bd-context.jpg",
+    "flat": "1d09c38ca6b002bd-flat-mxc1ldnw.webp"
+   },
+   "createdAt": "2026-12-06T15:01:23.723Z",
+   "wearCount": 1,
+   "lastWorn": "2026-12-05",
+   "flatStatus": "done"
+  },
+  {
+   "name": "駝色皮鞋",
+   "category": "鞋子",
+   "subcategory": "皮鞋",
+   "colors": [
+    {
+     "hex": "#a87b4f",
+     "name": "駝色",
+     "share": 0.47,
+     "measuredName": "卡其",
+     "measuredHex": "#ae9072"
+    },
+    {
+     "hex": "#d5c5b1",
+     "name": "奶茶",
+     "share": 0.2
+    },
+    {
+     "hex": "#684b31",
+     "name": "咖啡",
+     "share": 0.18
+    }
+   ],
+   "pattern": "素色",
+   "material": "皮革",
+   "styles": [
+    "學院"
+   ],
+   "sleeve": null,
+   "warmth": 2,
+   "formality": 4,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "上班",
+    "約會",
+    "正式場合"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "03fef1d5858c54d7",
+   "images": {
+    "cutout": "03fef1d5858c54d7-cutout.webp",
+    "thumb": "03fef1d5858c54d7-thumb.webp",
+    "context": "03fef1d5858c54d7-context.jpg",
+    "flat": "03fef1d5858c54d7-flat-mxc0zlqy.webp"
+   },
+   "createdAt": "2026-12-06T15:01:23.708Z",
+   "wearCount": 1,
+   "lastWorn": "2026-12-05",
+   "flatStatus": "done"
+  },
+  {
+   "name": "灰紫牛仔褲",
+   "category": "下身",
+   "subcategory": "牛仔褲",
+   "colors": [
+    {
+     "hex": "#a39aa6",
+     "name": "灰紫",
+     "share": 0.45,
+     "measuredName": "粉紅",
+     "measuredHex": "#c18f9a"
+    },
+    {
+     "hex": "#351c18",
+     "name": "深咖啡",
+     "share": 0.23
+    },
+    {
+     "hex": "#9e6d73",
+     "name": "灰",
+     "share": 0.19
+    }
+   ],
+   "pattern": "素色",
+   "material": "燈芯絨",
+   "styles": [
+    "老錢"
+   ],
+   "sleeve": null,
+   "warmth": 3,
+   "formality": 2,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "日常",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "6d8e7bf2659c2fe9",
+   "images": {
+    "cutout": "6d8e7bf2659c2fe9-cutout.webp",
+    "thumb": "6d8e7bf2659c2fe9-thumb.webp",
+    "context": "6d8e7bf2659c2fe9-context.jpg",
+    "flat": "6d8e7bf2659c2fe9-flat-mxc0zr16.webp"
+   },
+   "createdAt": "2026-12-06T15:01:23.694Z",
+   "wearCount": 0,
+   "lastWorn": null,
+   "flatStatus": "done"
+  },
+  {
+   "name": "灰紫動物紋女衫",
+   "category": "上衣",
+   "subcategory": "女衫",
+   "colors": [
+    {
+     "hex": "#9b9bb1",
+     "name": "灰紫",
+     "share": 0.58
+    },
+    {
+     "hex": "#c8c8de",
+     "name": "銀",
+     "share": 0.23
+    },
+    {
+     "hex": "#686978",
+     "name": "灰",
+     "share": 0.13
+    }
+   ],
+   "pattern": "動物紋",
+   "material": "聚酯纖維",
+   "styles": [
+    "老錢"
+   ],
+   "sleeve": "長袖",
+   "warmth": 2,
+   "formality": 3,
+   "seasons": [
+    "春",
+    "夏",
+    "秋"
+   ],
+   "occasions": [
+    "上班",
+    "約會"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "96385be7d389102b",
+   "images": {
+    "cutout": "96385be7d389102b-cutout.webp",
+    "thumb": "96385be7d389102b-thumb.webp",
+    "context": "96385be7d389102b-context.jpg",
+    "flat": "96385be7d389102b-flat-mxc0zwf5.webp"
+   },
+   "createdAt": "2026-12-06T15:00:55.194Z",
+   "wearCount": 0,
+   "lastWorn": null,
+   "flatStatus": "done"
+  },
+  {
+   "name": "炭灰寬褲裙",
+   "category": "下身",
+   "subcategory": "寬褲裙",
+   "colors": [
+    {
+     "hex": "#3d3d3d",
+     "name": "炭灰",
+     "share": 1,
+     "measuredName": "黑",
+     "measuredHex": "#171719"
+    }
+   ],
+   "pattern": "素色",
+   "material": "絲絨",
+   "styles": [
+    "老錢",
+    "哥德"
+   ],
+   "sleeve": null,
+   "warmth": 3,
+   "formality": 2,
+   "seasons": [
+    "春",
+    "夏",
+    "秋"
+   ],
+   "occasions": [
+    "日常",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "0496a5b8f5cee89b",
+   "images": {
+    "cutout": "0496a5b8f5cee89b-cutout.webp",
+    "thumb": "0496a5b8f5cee89b-thumb.webp",
+    "context": "0496a5b8f5cee89b-context.jpg",
+    "flat": "0496a5b8f5cee89b-flat-mxbz0ahw.webp"
+   },
+   "createdAt": "2026-12-06T15:00:55.190Z",
+   "wearCount": 1,
+   "lastWorn": "2026-12-05",
+   "flatStatus": "done"
+  },
+  {
+   "name": "黑色雨靴",
+   "category": "鞋子",
+   "subcategory": "雨靴",
+   "colors": [
+    {
+     "hex": "#181918",
+     "name": "黑",
+     "share": 0.7
+    },
+    {
+     "hex": "#2c2a36",
+     "name": "海軍藍",
+     "share": 0.16
+    },
+    {
+     "hex": "#3e484d",
+     "name": "炭灰",
+     "share": 0.12
+    }
+   ],
+   "pattern": "素色",
+   "material": "橡膠",
+   "styles": [
+    "運動"
+   ],
+   "sleeve": null,
+   "warmth": 2,
+   "formality": 1,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "日常",
+    "運動",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "e4b16a6fade1ca63",
+   "images": {
+    "cutout": "e4b16a6fade1ca63-cutout.webp",
+    "thumb": "e4b16a6fade1ca63-thumb.webp",
+    "context": "e4b16a6fade1ca63-context.jpg",
+    "flat": "e4b16a6fade1ca63-flat-mxbz030l.webp"
+   },
+   "createdAt": "2026-12-06T15:00:55.186Z",
+   "wearCount": 0,
+   "lastWorn": null,
+   "flatStatus": "done"
+  },
+  {
+   "name": "淺粉刺繡毛衣",
+   "category": "上衣",
+   "subcategory": "毛衣",
+   "colors": [
+    {
+     "hex": "#f6d3d9",
+     "name": "淺粉",
+     "share": 0.37,
+     "measuredName": "米白",
+     "measuredHex": "#eecdba"
+    },
+    {
+     "hex": "#f7f3de",
+     "name": "米白",
+     "share": 0.34
+    },
+    {
+     "hex": "#dbad97",
+     "name": "奶茶",
+     "share": 0.2
+    }
+   ],
+   "pattern": "刺繡",
+   "material": "針織",
+   "styles": [
+    "甜美"
+   ],
+   "sleeve": "短袖",
+   "warmth": 5,
+   "formality": 2,
+   "seasons": [
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "日常",
+    "約會",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "4b69f5f9eb0f462b",
+   "images": {
+    "cutout": "4b69f5f9eb0f462b-cutout.webp",
+    "thumb": "4b69f5f9eb0f462b-thumb.webp",
+    "context": "4b69f5f9eb0f462b-context.jpg",
+    "flat": "4b69f5f9eb0f462b-flat-mxc1llpf.webp"
+   },
+   "createdAt": "2026-12-06T15:00:23.972Z",
+   "wearCount": 0,
+   "lastWorn": null,
+   "flatStatus": "done"
+  },
+  {
+   "name": "黑色平底鞋",
+   "category": "鞋子",
+   "subcategory": "平底鞋",
+   "colors": [
+    {
+     "hex": "#1a1714",
+     "name": "黑",
+     "share": 0.41
+    },
+    {
+     "hex": "#645e49",
+     "name": "咖啡",
+     "share": 0.34
+    },
+    {
+     "hex": "#38382d",
+     "name": "炭灰",
+     "share": 0.14
+    }
+   ],
+   "pattern": "素色",
+   "material": "帆布",
+   "styles": [
+    "龐克"
+   ],
+   "sleeve": null,
+   "warmth": 1,
+   "formality": 3,
+   "seasons": [
+    "春",
+    "夏",
+    "秋"
+   ],
+   "occasions": [
+    "上班",
+    "約會"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "e41db923731f4852",
+   "images": {
+    "cutout": "e41db923731f4852-cutout.webp",
+    "thumb": "e41db923731f4852-thumb.webp",
+    "context": "e41db923731f4852-context.jpg",
+    "flat": "e41db923731f4852-flat-mxbyzngn.webp"
+   },
+   "createdAt": "2026-12-06T15:00:23.958Z",
+   "wearCount": 0,
+   "lastWorn": null,
+   "flatStatus": "done"
+  },
+  {
+   "name": "牛仔藍刺繡牛仔褲",
+   "category": "下身",
+   "subcategory": "牛仔褲",
+   "colors": [
+    {
+     "hex": "#4a6d94",
+     "name": "牛仔藍",
+     "share": 0.79,
+     "measuredName": "海軍藍",
+     "measuredHex": "#132639"
+    },
+    {
+     "hex": "#1e4c64",
+     "name": "海軍藍",
+     "share": 0.2
+    }
+   ],
+   "pattern": "刺繡",
+   "material": "丹寧",
+   "styles": [
+    "街頭"
+   ],
+   "sleeve": null,
+   "warmth": 3,
+   "formality": 2,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "日常",
+    "聚會",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "0cedaf3f42ca2c8b",
+   "images": {
+    "cutout": "0cedaf3f42ca2c8b-cutout.webp",
+    "thumb": "0cedaf3f42ca2c8b-thumb.webp",
+    "context": "0cedaf3f42ca2c8b-context.jpg",
+    "flat": "0cedaf3f42ca2c8b-flat-mxbyzfw8.webp"
+   },
+   "createdAt": "2026-12-06T15:00:23.942Z",
+   "wearCount": 0,
+   "lastWorn": null,
+   "flatStatus": "done"
+  },
+  {
+   "name": "駝色草編包",
+   "category": "包包",
+   "subcategory": "草編包",
+   "colors": [
+    {
+     "hex": "#a87b4f",
+     "name": "駝色",
+     "share": 0.45,
+     "measuredName": "咖啡",
+     "measuredHex": "#67462c"
+    },
+    {
+     "hex": "#dbb47f",
+     "name": "卡其",
+     "share": 0.31
+    },
+    {
+     "hex": "#fbe5b4",
+     "name": "米白",
+     "share": 0.25
+    }
+   ],
+   "pattern": "素色",
+   "material": "草編",
+   "styles": [
+    "老錢",
+    "復古"
+   ],
+   "sleeve": null,
+   "warmth": 2,
+   "formality": 2,
+   "seasons": [
+    "春",
+    "夏"
+   ],
+   "occasions": [
+    "日常",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "b50efb4c316a6b96",
+   "images": {
+    "cutout": "b50efb4c316a6b96-cutout.webp",
+    "thumb": "b50efb4c316a6b96-thumb.webp",
+    "context": "b50efb4c316a6b96-context.jpg",
+    "flat": "b50efb4c316a6b96-flat-mxbyyz6n.webp"
+   },
+   "createdAt": "2026-12-06T15:00:23.926Z",
+   "wearCount": 0,
+   "lastWorn": null,
+   "flatStatus": "done"
+  },
+  {
+   "name": "酒紅印花帽T",
+   "category": "上衣",
+   "subcategory": "帽T",
+   "colors": [
+    {
+     "hex": "#6d1f2c",
+     "name": "酒紅",
+     "share": 0.86,
+     "measuredName": "紅",
+     "measuredHex": "#c11542"
+    },
+    {
+     "hex": "#bbb3a1",
+     "name": "奶茶",
+     "share": 0.07
+    }
+   ],
+   "pattern": "印花",
+   "material": "刷毛",
+   "styles": [
+    "運動",
+    "街頭"
+   ],
+   "sleeve": "長袖",
+   "warmth": 4,
+   "formality": 1,
+   "seasons": [
+    "春",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "日常",
+    "運動",
+    "聚會",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "54cc9d6cb5021c4a",
+   "images": {
+    "cutout": "54cc9d6cb5021c4a-cutout.webp",
+    "thumb": "54cc9d6cb5021c4a-thumb.webp",
+    "context": "54cc9d6cb5021c4a-context.jpg",
+    "flat": "54cc9d6cb5021c4a-flat-mxc1lzvr.webp"
+   },
+   "createdAt": "2026-12-06T14:59:59.839Z",
+   "wearCount": 0,
+   "lastWorn": null,
+   "flatStatus": "done"
+  },
+  {
+   "name": "牛仔藍格紋棒球帽",
+   "category": "配件",
+   "subcategory": "棒球帽",
+   "colors": [
+    {
+     "hex": "#4a6d94",
+     "name": "牛仔藍",
+     "share": 0.47,
+     "measuredName": "海軍藍",
+     "measuredHex": "#38395b"
+    },
+    {
+     "hex": "#614d85",
+     "name": "紫",
+     "share": 0.32
+    },
+    {
+     "hex": "#b6b0b8",
+     "name": "銀",
+     "share": 0.12
+    }
+   ],
+   "pattern": "格紋",
+   "material": "燈芯絨",
+   "styles": [
+    "學院"
+   ],
+   "sleeve": null,
+   "warmth": 2,
+   "formality": 1,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "日常",
+    "運動",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "370e97fda8c0bdc9",
+   "images": {
+    "cutout": "370e97fda8c0bdc9-cutout.webp",
+    "thumb": "370e97fda8c0bdc9-thumb.webp",
+    "context": "370e97fda8c0bdc9-context.jpg",
+    "flat": "370e97fda8c0bdc9-flat-mxbyxos8.webp"
+   },
+   "createdAt": "2026-12-06T14:59:36.306Z",
+   "wearCount": 0,
+   "lastWorn": null,
+   "flatStatus": "done"
+  },
+  {
+   "name": "牛仔藍牛仔褲",
+   "category": "下身",
+   "subcategory": "牛仔褲",
+   "colors": [
+    {
+     "hex": "#4a6d94",
+     "name": "牛仔藍",
+     "share": 0.91,
+     "measuredName": "海軍藍",
+     "measuredHex": "#18334d"
+    },
+    {
+     "hex": "#0c1a28",
+     "name": "海軍藍",
+     "share": 0.09
+    }
+   ],
+   "pattern": "素色",
+   "material": "丹寧",
+   "styles": [
+    "Y2K"
+   ],
+   "sleeve": null,
+   "warmth": 3,
+   "formality": 2,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "日常",
+    "聚會",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "9c564b9179b0549b",
+   "images": {
+    "cutout": "9c564b9179b0549b-cutout.webp",
+    "thumb": "9c564b9179b0549b-thumb.webp",
+    "context": "9c564b9179b0549b-context.jpg",
+    "flat": "9c564b9179b0549b-flat-mxc0a4dh.webp"
+   },
+   "createdAt": "2026-12-06T14:59:12.213Z",
+   "wearCount": 2,
+   "lastWorn": "2026-12-03",
+   "flatStatus": "done",
+   "price": "1290",
+   "updatedAt": "2026-12-06T16:22:01.469Z"
+  },
+  {
+   "name": "黑色靴子",
+   "category": "鞋子",
+   "subcategory": "靴子",
+   "colors": [
+    {
+     "hex": "#1a1a1a",
+     "name": "黑",
+     "share": 0.92,
+     "measuredName": "炭灰",
+     "measuredHex": "#363739"
+    },
+    {
+     "hex": "#5b5d5c",
+     "name": "炭灰",
+     "share": 0.08
+    }
+   ],
+   "pattern": "素色",
+   "material": "橡膠",
+   "styles": [
+    "哥德",
+    "龐克"
+   ],
+   "sleeve": null,
+   "warmth": 4,
+   "formality": 2,
+   "seasons": [
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "日常",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "5f6ce55d411f3629",
+   "images": {
+    "cutout": "5f6ce55d411f3629-cutout.webp",
+    "thumb": "5f6ce55d411f3629-thumb.webp",
+    "context": "5f6ce55d411f3629-context.jpg",
+    "flat": "5f6ce55d411f3629-flat-mxc0a9t3.webp"
+   },
+   "createdAt": "2026-12-06T14:59:12.199Z",
+   "wearCount": 2,
+   "lastWorn": "2026-12-03",
+   "flatStatus": "done",
+   "price": "2480",
+   "updatedAt": "2026-12-06T16:22:01.511Z"
+  },
+  {
+   "name": "咖啡皮衣外套",
+   "category": "外套",
+   "subcategory": "皮衣外套",
+   "colors": [
+    {
+     "hex": "#6b4a2f",
+     "name": "咖啡",
+     "share": 0.67,
+     "measuredName": "磚紅",
+     "measuredHex": "#ba673e"
+    },
+    {
+     "hex": "#914a2c",
+     "name": "磚紅",
+     "share": 0.26
+    },
+    {
+     "hex": "#291512",
+     "name": "深咖啡",
+     "share": 0.07
+    }
+   ],
+   "pattern": "素色",
+   "material": "麂皮",
+   "styles": [
+    "工裝"
+   ],
+   "sleeve": "長袖",
+   "warmth": 4,
+   "formality": 2,
+   "seasons": [
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "日常",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "98b5c76fb710b55f",
+   "images": {
+    "cutout": "98b5c76fb710b55f-cutout.webp",
+    "thumb": "98b5c76fb710b55f-thumb.webp",
+    "context": "98b5c76fb710b55f-context.jpg",
+    "flat": "98b5c76fb710b55f-flat-mxc09u1q.webp"
+   },
+   "createdAt": "2026-12-06T14:58:50.752Z",
+   "wearCount": 2,
+   "lastWorn": "2026-12-03",
+   "flatStatus": "done",
+   "price": "3200",
+   "updatedAt": "2026-12-06T16:22:01.432Z"
+  },
+  {
+   "name": "橘色印花長袖T恤",
+   "category": "上衣",
+   "subcategory": "長袖T恤",
+   "colors": [
+    {
+     "hex": "#e8772e",
+     "name": "橘",
+     "share": 0.39,
+     "measuredName": "奶茶",
+     "measuredHex": "#bfb0a1"
+    },
+    {
+     "hex": "#827664",
+     "name": "灰",
+     "share": 0.34
+    },
+    {
+     "hex": "#9a3904",
+     "name": "磚紅",
+     "share": 0.13
+    }
+   ],
+   "pattern": "印花",
+   "material": "棉",
+   "styles": [
+    "復古"
+   ],
+   "sleeve": "長袖",
+   "warmth": 2,
+   "formality": 1,
+   "seasons": [
+    "春",
+    "秋"
+   ],
+   "occasions": [
+    "日常",
+    "運動",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "630971e445c2dfce",
+   "images": {
+    "cutout": "630971e445c2dfce-cutout.webp",
+    "thumb": "630971e445c2dfce-thumb.webp",
+    "context": "630971e445c2dfce-context.jpg",
+    "flat": "630971e445c2dfce-flat-mxc0eezn.webp"
+   },
+   "createdAt": "2026-12-06T14:58:25.575Z",
+   "wearCount": 1,
+   "lastWorn": "2026-12-03",
+   "flatStatus": "done"
+  },
+  {
+   "name": "白色T恤",
+   "category": "上衣",
+   "subcategory": "T恤",
+   "colors": [
+    {
+     "hex": "#eaeaea",
+     "name": "白",
+     "share": 1
+    }
+   ],
+   "pattern": "素色",
+   "material": "棉",
+   "styles": [
+    "極簡"
+   ],
+   "sleeve": "短袖",
+   "warmth": 1,
+   "formality": 1,
+   "seasons": [
+    "春",
+    "夏",
+    "秋"
+   ],
+   "occasions": [
+    "日常",
+    "運動",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "c0d08f0a26baf744",
+   "images": {
+    "cutout": "c0d08f0a26baf744-cutout.webp",
+    "thumb": "c0d08f0a26baf744-thumb.webp",
+    "context": "c0d08f0a26baf744-context.jpg",
+    "flat": "c0d08f0a26baf744-flat-mxc09z87.webp"
+   },
+   "createdAt": "2026-12-06T14:57:57.402Z",
+   "wearCount": 2,
+   "lastWorn": "2026-12-05",
+   "flatStatus": "done",
+   "price": "390",
+   "updatedAt": "2026-12-06T16:22:01.546Z"
+  },
+  {
+   "name": "炭灰印花帽T",
+   "category": "上衣",
+   "subcategory": "帽T",
+   "colors": [
+    {
+     "hex": "#343944",
+     "name": "炭灰",
+     "share": 0.94
+    }
+   ],
+   "pattern": "印花",
+   "material": "刷毛",
+   "styles": [
+    "街頭"
+   ],
+   "sleeve": "長袖",
+   "warmth": 4,
+   "formality": 1,
+   "seasons": [
+    "春",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "日常",
+    "運動",
+    "聚會",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "d65bbbf474a9b6e1",
+   "images": {
+    "cutout": "d65bbbf474a9b6e1-cutout.webp",
+    "thumb": "d65bbbf474a9b6e1-thumb.webp",
+    "context": "d65bbbf474a9b6e1-context.jpg",
+    "flat": "d65bbbf474a9b6e1-flat-mxc1ltxr.webp"
+   },
+   "createdAt": "2026-12-06T14:57:42.715Z",
+   "wearCount": 0,
+   "lastWorn": null,
+   "flatStatus": "done"
+  }
+ ],
+ "outfits": [],
+ "wears": [
+  {
+   "date": "2026-12-05",
+   "itemIds": [
+    "c0d08f0a26baf744",
+    "0496a5b8f5cee89b",
+    "1d09c38ca6b002bd",
+    "03fef1d5858c54d7"
+   ],
+   "outfitId": null
+  },
+  {
+   "date": "2026-12-03",
+   "itemIds": [
+    "630971e445c2dfce",
+    "9c564b9179b0549b",
+    "98b5c76fb710b55f",
+    "5f6ce55d411f3629"
+   ],
+   "outfitId": null
+  },
+  {
+   "date": "2026-12-01",
+   "itemIds": [
+    "c0d08f0a26baf744",
+    "9c564b9179b0549b",
+    "98b5c76fb710b55f",
+    "5f6ce55d411f3629"
+   ],
+   "outfitId": null
+  }
+ ],
+ "feedback": []
+}

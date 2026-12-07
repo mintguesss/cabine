@@ -63,6 +63,11 @@ export const TERMS = {
 
 // ---------- 介面文字 ----------
 export default {
+  照片來源: 'Photo credits',
+  '這個瀏覽器（線上試用版）': 'This browser (online demo)',
+  '線上試用版：示範衣櫃，改動只存在這個瀏覽器。拍照辨識、AI 整理和試穿要安裝在自己的電腦。': 'Online demo: a sample closet, and your changes stay in this browser. Photo recognition, AI cleanup and try-on need Cabine installed on your own computer.',
+  還原: 'Reset', '安裝 Cabine': 'Install Cabine', 已還原示範衣櫃: 'Sample closet restored', 試用版: 'Demo',
+  '線上試用版不能用這個功能：在自己的電腦安裝 Cabine，就能拍照辨識、AI 整理和試穿。': "This isn't available in the online demo. Install Cabine on your own computer for photo recognition, AI cleanup and try-on.",
   '安裝成 App': 'Install the app', '已經是 App 模式。': "You're using the installed app.",
   '裝到主畫面或電腦的應用程式清單，像一般 App 一樣全螢幕打開，也能收每日通知。': 'Add it to your home screen or app list: it opens full-screen like any app and can get daily notifications.',
   '安裝 Cabine': 'Install Cabine', 用目前位置: 'Use my location',

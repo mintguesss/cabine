@@ -4,7 +4,14 @@ export class ApiError extends Error {
   constructor(message, status, code) { super(message); this.status = status; this.code = code; }
 }
 
+/** 線上試用版（GitHub Pages）：沒有伺服器，資料存在瀏覽器裡。 */
+export const DEMO = !!window.CABINE_DEMO;
+
 async function req(method, url, body) {
+  if (DEMO) {
+    const { demoReq } = await import('./demo.js');
+    try { return await demoReq(method, url, body); } catch (e) { throw new ApiError(e.message, e.status || 400); }
+  }
   let res;
   try {
     res = await fetch(url, {
@@ -61,6 +68,10 @@ export const api = {
  * @param {(event: object) => void} onEvent
  */
 export async function analyze(body, onEvent, signal) {
+  if (DEMO) {
+    const { NEEDS_INSTALL } = await import('./demo.js');
+    throw new ApiError(NEEDS_INSTALL().message, 400, 'demo');
+  }
   let res;
   try {
     res = await fetch('/api/analyze', { method: 'POST', headers: { 'content-type': 'application/json', 'x-lang': lang }, body: JSON.stringify(body), signal });

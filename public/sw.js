@@ -1,9 +1,9 @@
 // Service worker：介面檔案先用網路、失敗用快取；衣物圖片檔名不會變，快取優先（離線也看得到衣櫃）。
-const SHELL_CACHE = 'cabine-shell-v3';
+const SHELL_CACHE = 'cabine-shell-v4';
 const IMG_CACHE = 'cabine-images-v1';
 const SHELL = [
   './', 'index.html', 'styles.css', 'sprite.svg', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
-  'js/main.js', 'js/api.js', 'js/ui.js', 'js/state.js', 'js/editor.js', 'js/tryon.js', 'js/i18n.js', 'js/i18n/en.js', 'js/insights.js', 'js/notify.js', 'js/install.js',
+  'js/main.js', 'js/api.js', 'js/ui.js', 'js/state.js', 'js/editor.js', 'js/tryon.js', 'js/i18n.js', 'js/i18n/en.js', 'js/insights.js', 'js/notify.js', 'js/install.js', 'js/demo.js',
   'js/views/closet.js', 'js/views/add.js', 'js/views/outfits.js', 'js/views/journal.js', 'js/views/settings.js', 'js/views/trip.js',
 ];
 
@@ -18,9 +18,12 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  // 路徑以 service worker 所在的資料夾為準（線上試用版放在 /cabine/ 底下）
+  const base = new URL('./', self.registration.scope).pathname;
+  const rel = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || rel.startsWith('api/')) return;
 
-  if (url.pathname.startsWith('/images/') || url.pathname.startsWith('/vendor/')) {
+  if (rel.startsWith('images/') || rel.startsWith('vendor/')) {
     e.respondWith(caches.open(IMG_CACHE).then(async (c) => {
       const hit = await c.match(e.request);
       if (hit) return hit;
@@ -44,12 +47,12 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: e.data?.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Cabine', {
-    body: d.body || '', tag: d.tag || 'cabine', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: d.url || '/' },
+    body: d.body || '', tag: d.tag || 'cabine', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: d.url || './' },
   }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = new URL(e.notification.data?.url || '/', self.location.origin).href;
+  const url = new URL(e.notification.data?.url || './', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     const win = list.find((c) => c.url.startsWith(self.location.origin));
     return win ? win.focus().then((w) => w.navigate(url)) : self.clients.openWindow(url);

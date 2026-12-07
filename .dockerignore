@@ -4,6 +4,8 @@ demo-data
 models
 testdata
 docs
+demo
+dist-demo
 flatten
 .env
 .git

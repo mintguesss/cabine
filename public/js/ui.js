@@ -95,7 +95,7 @@ export function confirmSheet({ title, body, ok = '確定', danger = false }) {
   });
 }
 
-export const imgUrl = (item, kind = 'thumb') => (item.images?.[kind] ? `/images/${item.images[kind]}` : '');
+export const imgUrl = (item, kind = 'thumb') => (item.images?.[kind] ? `images/${item.images[kind]}` : '');
 export const tempUrl = (tempId, kind = 'thumb') => `/api/tmp/${tempId}/${kind}`;
 
 export function colorDot(c, palette) {

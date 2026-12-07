@@ -7,7 +7,8 @@
     "test": "node --test \"test/*.test.mjs\"",
     "eval": "node --env-file-if-exists=.env scripts/eval-detect.mjs",
     "eval:cutout": "node --env-file-if-exists=.env scripts/eval-cutout.mjs",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "build:demo": "node scripts/build-demo.mjs"
   },
   "keywords": [
     "wardrobe",

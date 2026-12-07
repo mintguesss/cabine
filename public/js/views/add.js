@@ -2,7 +2,7 @@
 import { h, icon, sheet, toast, tempUrl, imgUrl } from '../ui.js';
 import { similarItems } from '../insights.js';
 import { t as tr } from '../i18n.js';
-import { api, analyze, fileToDataUrl } from '../api.js';
+import { api, analyze, fileToDataUrl, DEMO } from '../api.js';
 import { state, upsertItem } from '../state.js';
 import { attrEditor, attrTags } from '../editor.js';
 
@@ -15,10 +15,12 @@ export function renderAdd(root) {
   const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, onchange: (e) => pick(e.target.files) });
   const gallery = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: (e) => pick(e.target.files) });
   const linkIn = h('input.input', { type: 'url', placeholder: '貼上商品網址或圖片網址', inputmode: 'url', autocomplete: 'off' });
-  const linkForm = h('form.link-form', { onsubmit: (e) => { e.preventDefault(); const u = linkIn.value.trim(); if (u) start({ url: u }, root); } },
+  const linkForm = h('form.link-form', { onsubmit: (e) => { e.preventDefault(); if (DEMO) return toast('線上試用版不能用這個功能：在自己的電腦安裝 Cabine，就能拍照辨識、AI 整理和試穿。', { error: true }); const u = linkIn.value.trim(); if (u) start({ url: u }, root); } },
     linkIn, h('button.btn', { type: 'submit' }, icon('arrow-right', 'i-sm')));
 
+  const DEMO_MSG = '線上試用版不能用這個功能：在自己的電腦安裝 Cabine，就能拍照辨識、AI 整理和試穿。';
   function pick(files) {
+    if (DEMO) return toast(DEMO_MSG, { error: true });
     queue = [...files];
     if (queue.length) nextPhoto(root);
   }
@@ -29,12 +31,12 @@ export function renderAdd(root) {
       h('p.lede', '拍一件或一整堆都可以，會自動找出每一件、去背並辨識顏色、材質與風格。'),
     ),
     h('div.source-grid',
-      h('button.source.source-hero', { onclick: () => camera.click() },
+      h('button.source.source-hero', { onclick: () => (DEMO ? pick([]) : camera.click()) },
         h('span.src-icon', icon('camera', 'i-lg')),
         h('div.src-title', '拍照'),
         h('div.src-sub', '攤在床上、掛著、穿在身上都行'),
       ),
-      h('button.source', { onclick: () => gallery.click() },
+      h('button.source', { onclick: () => (DEMO ? pick([]) : gallery.click()) },
         h('span.src-icon', icon('images')),
         h('div', h('div.src-title', '從相簿選'), h('div.src-sub', '可以一次選好幾張')),
       ),

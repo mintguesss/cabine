@@ -17,3 +17,6 @@ testdata/user/
 testdata/user-labels.json
 testdata/eval-out/
 scripts/_*.mjs
+
+# 線上試用版的打包結果（GitHub Actions 會重新產生）
+dist-demo/

@@ -1,6 +1,6 @@
 # Credits
 
-The demo images in `docs/images/` were made by running Cabine on these photos from Wikimedia Commons. The garments in the screenshots are cut out, color-corrected and redrawn by the app (adapted works).
+The demo images in `docs/images/` and the sample closet in the online demo (`demo/`) were made by running Cabine on these photos from Wikimedia Commons. The garments in the screenshots are cut out, color-corrected and redrawn by the app (adapted works).
 
 | Photo | Author | License |
 |---|---|---|

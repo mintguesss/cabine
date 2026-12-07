@@ -39,11 +39,12 @@ export function renderSettings(root, refreshStatus) {
     } catch { toast('查詢失敗', { error: true }); }
   } }, icon('search', 'i-sm'), '搜尋');
 
+  const demo = !!st?.demo; // 線上試用版沒有伺服器：辨識、整理、通知、行事曆都不顯示
   root.replaceChildren(...[
     h('section.page-head', h('h1.display', '設定')),
 
-    h('h2.section-title', '辨識引擎'),
-    h('div.settings-list', { role: 'radiogroup' },
+    !demo && h('h2.section-title', '辨識引擎'),
+    !demo && h('div.settings-list', { role: 'radiogroup' },
       option('local', 'cpu', '本機免費模型', eng.local?.available
         ? `在這台電腦上執行，不花錢、照片不外傳${gpu ? '・使用顯示卡加速' : '・使用 CPU'}`
         : (eng.local?.note || '這台伺服器沒有本機模型'), eng.local?.available),
@@ -58,10 +59,10 @@ export function renderSettings(root, refreshStatus) {
       h('div.kv', h('span', '累計花費（估計）'), h('span', `US$ ${usage.usd.toFixed(4)}`)),
       usage.budget && h('div.kv', h('span', '花費上限'), h('span', `US$ ${usage.budget}`)),
     ),
-    h('p.note', '兩種引擎的去背、量色都在伺服器上做。本機模型需要約 3GB 模型檔；只用 Claude 時，伺服器可以放在沒有顯示卡的雲端主機。'),
+    !demo && h('p.note', '兩種引擎的去背、量色都在伺服器上做。本機模型需要約 3GB 模型檔；只用 Claude 時，伺服器可以放在沒有顯示卡的雲端主機。'),
 
-    h('h2.section-title', 'AI 整理成商品圖'),
-    flattenPanel(st, root, refreshStatus),
+    !demo && h('h2.section-title', 'AI 整理成商品圖'),
+    !demo && flattenPanel(st, root, refreshStatus),
 
     st?.tryon?.available && h('h2.section-title', '虛擬試穿'),
     st?.tryon?.available && bodyPhotoPanel(() => renderSettings(root, refreshStatus)),
@@ -80,11 +81,11 @@ export function renderSettings(root, refreshStatus) {
     h('h2.section-title', '安裝成 App'),
     installPanel(),
 
-    h('h2.section-title', '每日穿搭通知'),
-    notifyPanel(() => renderSettings(root, refreshStatus)),
+    !demo && h('h2.section-title', '每日穿搭通知'),
+    !demo && notifyPanel(() => renderSettings(root, refreshStatus)),
 
-    h('h2.section-title', '行事曆'),
-    calendarPanel(refreshStatus, () => renderSettings(root, refreshStatus)),
+    !demo && h('h2.section-title', '行事曆'),
+    !demo && calendarPanel(refreshStatus, () => renderSettings(root, refreshStatus)),
 
     h('h2.section-title', '外觀'),
     h('div.seg', [['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']].map(([k, l]) => h('button', {
@@ -99,8 +100,8 @@ export function renderSettings(root, refreshStatus) {
     h('div.panel',
       h('div.kv', h('span', '衣物'), h('span', `${state.items.length} 件`)),
       h('div.kv', h('span', '收藏穿搭'), h('span', `${state.outfits.length} 套`)),
-      h('div.kv', h('span', '資料存放'), h('span', '伺服器 data/ 資料夾（手機保留離線副本）')),
-      h('div.kv', h('span', '登入保護'), h('span', st?.passwordSet ? '已啟用' : '未設定（只允許本機與區網）')),
+      h('div.kv', h('span', '資料存放'), h('span', demo ? '這個瀏覽器（線上試用版）' : '伺服器 data/ 資料夾（手機保留離線副本）')),
+      !demo && h('div.kv', h('span', '登入保護'), h('span', st?.passwordSet ? '已啟用' : '未設定（只允許本機與區網）')),
     ),
     st?.passwordSet && h('button.btn.btn-ghost.btn-block', { style: { marginTop: '14px' }, onclick: async () => {
       await api.logout().catch(() => {}); location.reload();

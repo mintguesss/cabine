@@ -1,6 +1,6 @@
 // 進入點：路由（#/closet、#/add…）、登入、離線狀態、service worker。
 import { h, icon, toast } from './ui.js';
-import { api } from './api.js';
+import { api, DEMO } from './api.js';
 import { state, loadAll, onChange } from './state.js';
 import { renderCloset } from './views/closet.js';
 import { renderAdd } from './views/add.js';
@@ -45,7 +45,7 @@ async function refreshStatus() {
   }
   const pill = document.getElementById('engine-pill');
   const eng = state.status.engine;
-  pill.replaceChildren(h('span.dot'), h('span', eng === 'claude' ? 'Claude' : eng === 'local' ? (Object.values(state.status.engines.local.devices || {}).includes('dml') ? '本機・GPU' : '本機') : '無引擎'));
+  pill.replaceChildren(h('span.dot'), h('span', eng === 'demo' ? '試用版' : eng === 'claude' ? 'Claude' : eng === 'local' ? (Object.values(state.status.engines.local.devices || {}).includes('dml') ? '本機・GPU' : '本機') : '無引擎'));
   if (!eng) pill.querySelector('.dot').style.background = 'var(--warn)';
 }
 
@@ -90,7 +90,20 @@ onChange(() => {
   if (['closet', 'journal'].includes(current)) route();
 });
 
+// 線上試用版：上方一條說明，可以把示範衣櫃還原
+function demoBar() {
+  const bar = h('div.demo-bar',
+    h('span', '線上試用版：示範衣櫃，改動只存在這個瀏覽器。拍照辨識、AI 整理和試穿要安裝在自己的電腦。'),
+    h('span.demo-bar-actions',
+      h('button.btn-link', { onclick: async () => { (await import('./demo.js')).resetDemo(); await loadAll(); route(); toast('已還原示範衣櫃'); } }, '還原'),
+      h('a.btn-link', { href: 'https://github.com/mintguesss/cabine', target: '_blank', rel: 'noopener' }, '安裝 Cabine'),
+      h('a.btn-link', { href: 'https://github.com/mintguesss/cabine/blob/main/docs/CREDITS.md', target: '_blank', rel: 'noopener' }, '照片來源'),
+    ));
+  document.querySelector('.topbar').after(bar);
+}
+
 (async () => {
+  if (DEMO) demoBar();
   try {
     await refreshStatus();
     if (state.status?.auth === 'ok' || state.offline) await loadAll();
