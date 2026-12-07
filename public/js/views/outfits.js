@@ -5,7 +5,7 @@ import { state, tax, itemById, loadAll } from '../state.js';
 import { openItem } from './closet.js';
 import { openTryOn, tryOnAvailable } from '../tryon.js';
 import { tripView } from './trip.js';
-import { lang, locale } from '../i18n.js';
+import { lang, locale, t } from '../i18n.js';
 
 const ctl = { occasion: '日常', temp: null, tab: 'suggest', anchor: null, results: null, gaps: [], loading: false, today: null, occasionPicked: false };
 const WEATHER_KEY = 'closet-weather';
@@ -49,9 +49,23 @@ export async function searchCity(name) {
   return (d.results || []).map((x) => ({ name: [x.name, x.admin1].filter(Boolean).join('・'), lat: x.latitude, lon: x.longitude }));
 }
 
+/** 取得目前位置。失敗時丟出說明原因的錯誤（瀏覽器只在 HTTPS 下給定位）。 */
+export async function getPosition() {
+  if (!window.isSecureContext) throw new Error(t('定位需要用 HTTPS 網址開啟 Cabine（例如 tailscale serve 的網址）；現在可以先輸入城市。'));
+  if (!navigator.geolocation) throw new Error(t('這個瀏覽器不支援定位，請輸入城市。'));
+  try {
+    const pos = await new Promise((ok, bad) => navigator.geolocation.getCurrentPosition(ok, bad, { timeout: 10000, maximumAge: 3600e3 }));
+    return { lat: pos.coords.latitude, lon: pos.coords.longitude };
+  } catch (e) {
+    throw new Error(e.code === 1
+      ? t('定位權限被拒絕：請到瀏覽器或手機設定允許這個網站使用位置。')
+      : t('抓不到位置，請稍後再試，或輸入城市。'));
+  }
+}
+
 export async function useLocation() {
-  const pos = await new Promise((ok, bad) => navigator.geolocation.getCurrentPosition(ok, bad, { timeout: 10000, maximumAge: 3600e3 }));
-  return fetchWeather(pos.coords.latitude, pos.coords.longitude, '目前位置');
+  const p = await getPosition();
+  return fetchWeather(p.lat, p.lon, '目前位置');
 }
 export const useCity = (c) => fetchWeather(c.lat, c.lon, c.name);
 
@@ -108,7 +122,7 @@ export function renderOutfits(root, params) {
     h('button.btn.btn-ghost.btn-sm', { onclick: async (e) => {
       const b = e.currentTarget; b.disabled = true;
       try { const nw = await useLocation(); ctl.temp = nw.temp; generate(root); }
-      catch { toast('無法取得位置，可以到「設定」輸入城市', { error: true }); }
+      catch (err) { toast(err.message, { error: true }); }
       b.disabled = false;
     } }, icon('map-pin', 'i-sm'), w ? '更新' : '定位'),
     // 溫度直接在天氣卡裡調，省下一列，第一套搭配不用往下捲就看得到

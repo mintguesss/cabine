@@ -65,7 +65,12 @@ export const TERMS = {
 export default {
   '安裝成 App': 'Install the app', '已經是 App 模式。': "You're using the installed app.",
   '裝到主畫面或電腦的應用程式清單，像一般 App 一樣全螢幕打開，也能收每日通知。': 'Add it to your home screen or app list: it opens full-screen like any app and can get daily notifications.',
-  '安裝 Cabine': 'Install Cabine', '{0}敞開穿，裡面搭{1}': '{0} worn open over a {1}', '已安裝，可以從主畫面或應用程式清單打開': 'Installed. Open it from your home screen or app list',
+  '安裝 Cabine': 'Install Cabine', 用目前位置: 'Use my location',
+  '定位需要用 HTTPS 網址開啟 Cabine（例如 tailscale serve 的網址）；現在可以先輸入城市。': 'Location needs Cabine opened from an HTTPS address (e.g. your tailscale serve URL). Type a city for now.',
+  '這個瀏覽器不支援定位，請輸入城市。': "This browser can't share your location. Type a city instead.",
+  '定位權限被拒絕：請到瀏覽器或手機設定允許這個網站使用位置。': 'Location permission was denied. Allow this site to use your location in the browser or phone settings.',
+  '抓不到位置，請稍後再試，或輸入城市。': "Couldn't get your location. Try again later or type a city.",
+  '{0}敞開穿，裡面搭{1}': '{0} worn open over a {1}', '已安裝，可以從主畫面或應用程式清單打開': 'Installed. Open it from your home screen or app list',
   '用 Safari 打開這頁，點下方的「分享」按鈕，再選「加入主畫面」。之後從主畫面的圖示打開，才能開通知。': 'Open this page in Safari, tap Share, then "Add to Home Screen". Open it from the home screen icon to turn on notifications.',
   '用 Safari 點「分享」→「加入主畫面」就能放到主畫面；但要收通知，請改用 HTTPS 網址加入（例如 tailscale serve 的網址）。': 'In Safari, tap Share → "Add to Home Screen". For notifications, add it from an HTTPS address instead (e.g. your tailscale serve URL).',
   '瀏覽器只讓 HTTPS 網站安裝成 App。請改用 HTTPS 網址打開（例如 Tailscale 的 tailscale serve、或 Cloudflare Tunnel），這裡就會出現安裝按鈕。': 'Browsers only install apps from HTTPS sites. Open Cabine from an HTTPS address (e.g. tailscale serve or Cloudflare Tunnel) and an Install button appears here.',

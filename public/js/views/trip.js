@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import { state, itemById, CAT_META } from '../state.js';
 import { t, locale } from '../i18n.js';
 import { openItem } from './closet.js';
-import { searchCity, collage, weatherInfo } from './outfits.js';
+import { searchCity, collage, weatherInfo, getPosition } from './outfits.js';
 
 const KEY = 'cabine-trip';
 const today = () => new Date().toLocaleDateString('sv');
@@ -80,6 +80,16 @@ export function tripView(root, rerender) {
   const form = h('div.panel.trip-form',
     h('div.field', h('label', t('目的地')),
       h('div.link-form', { style: { marginTop: 0 } }, cityIn, h('button.btn', { type: 'button', onclick: doSearch, 'aria-label': t('搜尋') }, icon('search', 'i-sm'))),
+      h('button.btn.btn-ghost.btn-sm', { type: 'button', style: { marginTop: '8px' }, onclick: async (e) => {
+        const b = e.currentTarget; b.disabled = true;
+        try {
+          const p = await getPosition();
+          trip.place = { name: t('目前位置'), lat: p.lat, lon: p.lon }; persist();
+          cityIn.value = trip.place.name;
+          cityHits.replaceChildren(h('span.note', { style: { margin: 0 } }, icon('check', 'i-sm'), ' ', trip.place.name));
+        } catch (err) { toast(err.message, { error: true }); }
+        b.disabled = false;
+      } }, icon('map-pin', 'i-sm'), t('用目前位置')),
       cityHits),
     h('div.two-col',
       h('div.field', h('label', t('出發日')), h('input.input', { type: 'date', value: trip.start, onchange: (e) => { trip.start = e.target.value || today(); persist(); } })),

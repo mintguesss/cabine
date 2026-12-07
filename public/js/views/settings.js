@@ -72,7 +72,7 @@ export function renderSettings(root, refreshStatus) {
       h('div.link-form', cityIn, searchBtn),
       cityResults,
       h('button.btn.btn-ghost.btn-sm', { style: { marginTop: '12px' }, onclick: async () => {
-        try { const nw = await useLocation(); toast(`體感 ${nw.temp}°C`); renderSettings(root, refreshStatus); } catch { toast('無法取得位置（需要 HTTPS 或允許定位）', { error: true }); }
+        try { const nw = await useLocation(); toast(`體感 ${nw.temp}°C`); renderSettings(root, refreshStatus); } catch (err) { toast(err.message, { error: true }); }
       } }, icon('map-pin', 'i-sm'), '使用目前位置'),
       h('p.note', '天氣來自 Open-Meteo（免費、免註冊），由你的瀏覽器直接查詢，只送出大約的座標。'),
     ),
