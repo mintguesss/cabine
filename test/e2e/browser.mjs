@@ -61,7 +61,7 @@ const demoServer = http.createServer((req, res) => {
 const chromePath = findChrome();
 if (!chromePath) { console.error('找不到 Chrome，用 CHROME_PATH 指定'); process.exit(2); }
 const chrome = spawn(chromePath, ['--headless=new', `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${path.join(tmp, 'chrome')}`,
-  '--no-first-run', '--no-default-browser-check', '--no-sandbox', '--window-size=420,900', 'about:blank'], { stdio: 'ignore' });
+  '--no-first-run', '--no-default-browser-check', '--no-sandbox', '--window-size=420,900', '--lang=en-US', 'about:blank'], { stdio: 'ignore' });
 procs.push(chrome);
 
 await waitFor(() => fetch(BASE + '/api/status').then((r) => r.ok), 30000, '伺服器啟動');
@@ -106,6 +106,9 @@ const api = (p, method = 'GET', body, profile = '') => fetch(BASE + p, { method,
 // ---------- 伺服器版 ----------
 console.log('伺服器版');
 const items = await api('/api/items');
+// 介面語言跟著瀏覽器（CI 的 Chrome 是英文），這裡的檢查用中文字，所以固定成中文
+await go(BASE + '/');
+await js(`localStorage.setItem('cabine-lang', 'zh')`);
 
 await step('衣櫃顯示示範衣物', async () => {
   await go(BASE + '/#/closet');
