@@ -8,12 +8,14 @@ import { fileURLToPath } from 'node:url';
 import { normalizeImage } from './lib/image.js';
 import { analyzePhoto, analyzeRegion, getTemp, dropTemp, localStatus, reprocessItem } from './lib/pipeline.js';
 import { fetchProduct, LinkError, isPrivateIp } from './lib/product.js';
-import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip, planWeek, laundryDue } from './lib/outfits.js';
+import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip, planWeek, laundryDue, wishMatches } from './lib/outfits.js';
 import { fetchEvents, occasionForDay } from './lib/calendar.js';
 import * as store from './lib/store.js';
 import * as backup from './lib/backup.js';
 import { claudeAvailable, usageSummary, AIError } from './lib/claude.js';
 import * as flatten from './lib/flatten.js';
+import { suggestFrame } from './lib/tryon-compose.js';
+import { cleanChart, cleanBody } from './public/js/sizes.js';
 import { PALETTE } from './lib/colors.js';
 import * as notify from './lib/notify.js';
 import { langMiddleware, t } from './lib/i18n.js';
@@ -139,6 +141,7 @@ app.get('/api/status', async (req, res) => {
     season: seasonOf(),
     calendar: settings.calendarUrl || '',
     laundryRemind: settings.laundryRemind !== false,
+    body: settings.body || null,
     profiles: store.listProfiles(),
     profile: store.currentProfile(),
     taxonomy: {
@@ -155,6 +158,7 @@ app.patch('/api/settings', async (req, res) => {
   if (typeof req.body?.autoFlatten === 'boolean') patch.autoFlatten = req.body.autoFlatten;
   if ([1, 3].includes(req.body?.tryonCandidates)) patch.tryonCandidates = req.body.tryonCandidates;
   if (typeof req.body?.laundryRemind === 'boolean') patch.laundryRemind = req.body.laundryRemind;
+  if (req.body?.body !== undefined) patch.body = cleanBody(req.body.body);
   if (req.body?.calendarUrl !== undefined) {
     const u = String(req.body.calendarUrl || '').trim();
     if (u && !/^(https?|webcal):\/\//i.test(u)) return res.status(400).json({ error: t('行事曆網址要是 https:// 或 webcal:// 開頭的 iCal 網址') });
@@ -286,18 +290,28 @@ app.post('/api/items', async (req, res) => {
   const { tempId, attrs = {}, product = null } = req.body || {};
   const t = getTemp(tempId);
   if (!t) return res.status(410).json({ error: '暫存已過期，請重新辨識' });
-  const item = { ...t.attrs, ...attrs };
+  const item = { ...t.attrs, ...cleanSizeFields(attrs) };
   delete item.vec; delete item.confidence; delete item.subcategoryOptions;
   // 商品連結的品牌、價格、店家當預設值；使用者在確認畫面改過的優先
   if (product) for (const k of ['brand', 'price', 'link', 'store']) item[k] = item[k] || product[k] || null;
+  if (!item.sizeChart && product?.sizeChart) item.sizeChart = cleanChart(product.sizeChart);
+  if (!item.wish) delete item.wish;
   const rec = await store.addItem(item, t.files);
   dropTemp(tempId);
   if (store.getSettings().autoFlatten !== false && flatten.flattenAvailable()) await flatten.enqueue(rec.id);
   res.json(store.getItem(rec.id));
 });
 
+/** 尺寸相關欄位：尺寸表只留合理的數字，尺寸是短字串 */
+function cleanSizeFields(patch) {
+  const p = { ...patch };
+  if ('sizeChart' in p) p.sizeChart = cleanChart(p.sizeChart);
+  if ('size' in p) p.size = p.size ? String(p.size).slice(0, 12).trim() || null : null;
+  if ('wish' in p) p.wish = !!p.wish;
+  return p;
+}
 app.patch('/api/items/:id', async (req, res) => {
-  const it = await store.updateItem(req.params.id, req.body || {});
+  const it = await store.updateItem(req.params.id, cleanSizeFields(req.body || {}));
   it ? res.json(it) : res.status(404).json({ error: '找不到這件衣物' });
 });
 
@@ -339,6 +353,14 @@ app.post('/api/items/:id/redo', async (req, res) => {
   }
 });
 
+// 想買清單：這件能跟衣櫃裡哪些衣服搭、能排出幾套、會不會補上衣櫃缺的
+app.get('/api/items/:id/matches', (req, res) => {
+  const it = store.listItems().find((i) => i.id === req.params.id);
+  if (!it) return res.status(404).json({ error: '找不到這件衣物' });
+  const owned = store.listOwned().filter((i) => i.id !== it.id);
+  res.json(wishMatches(owned, it, { prefs: buildPrefs(store.listFeedback(), store.listWears()) }));
+});
+
 app.delete('/api/items/:id', async (req, res) => {
   (await store.deleteItem(req.params.id)) ? res.json({ ok: true }) : res.status(404).json({ error: '找不到這件衣物' });
 });
@@ -348,10 +370,13 @@ app.delete('/api/items/:id', async (req, res) => {
 const cleanAvoid = (a) => (Array.isArray(a) ? a.slice(-24).filter(Array.isArray).map((ids) => ids.slice(0, 12).map(String)) : []);
 app.post('/api/outfits/suggest', (req, res) => {
   const { temp = null, occasion = '日常', styles = [], anchorId = null, count = 4, seed = 0, rain = false, snow = false, range = null, avoid = [] } = req.body || {};
-  const items = store.listItems();
+  // 想買清單的衣服只有在「用這件搭配」時加進來
+  const owned = store.listOwned();
+  const anchor = anchorId && store.listItems().find((i) => i.id === anchorId && i.wish);
+  const items = anchor ? [...owned, anchor] : owned;
   const prefs = buildPrefs(store.listFeedback(), store.listWears());
   const outfits = suggestOutfits(items, { temp: temp == null ? null : Number(temp), occasion, styles, anchorId, seed: Number(seed) || 0, count: Math.min(8, count), rain: !!rain, snow: !!snow, range, avoid: cleanAvoid(avoid), prefs });
-  res.json({ outfits, gaps: wardrobeGaps(items) });
+  res.json({ outfits, gaps: wardrobeGaps(owned) });
 });
 
 // 喜歡／跳過一套推薦：之後的推薦會參考
@@ -368,7 +393,7 @@ app.post('/api/trip', (req, res) => {
   }));
   if (!days.length) return res.status(400).json({ error: '至少要一天' });
   const prefs = buildPrefs(store.listFeedback(), store.listWears());
-  res.json(planTrip(store.listItems(), { days, occasion: req.body?.occasion || '旅行', prefs }));
+  res.json(planTrip(store.listOwned(), { days, occasion: req.body?.occasion || '旅行', prefs }));
 });
 
 // 一週穿搭：前端帶每天的天氣，伺服器補上行事曆的場合
@@ -384,7 +409,7 @@ app.post('/api/week', async (req, res) => {
       occasion: (events && occasionForDay(events)) || '日常', events: (events || []).slice(0, 3).map((e) => e.title),
     };
   }));
-  res.json(planWeek(store.listItems(), { days, prefs: buildPrefs(store.listFeedback(), store.listWears()) }));
+  res.json(planWeek(store.listOwned(), { days, prefs: buildPrefs(store.listFeedback(), store.listWears()) }));
 });
 
 app.get('/api/outfits', (_req, res) => res.json(store.listOutfits()));
@@ -392,6 +417,17 @@ app.post('/api/outfits', async (req, res) => {
   const { itemIds, name, note, occasion } = req.body || {};
   if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: '穿搭至少要有一件衣物' });
   res.json(await store.addOutfit({ itemIds, name, note, occasion }));
+});
+// 試穿結果存成穿搭封面（還沒收藏的順便收藏）
+app.post('/api/outfits/cover', async (req, res) => {
+  const { itemIds, tryon, name = '' } = req.body || {};
+  const m = /^\/images\/(tryon-[0-9a-f]{20}\.jpg)$/.exec(String(tryon || ''));
+  if (!m) return res.status(400).json({ error: '試穿圖不正確' });
+  const ids = (Array.isArray(itemIds) ? itemIds : []).map(String).filter((id) => store.getItem(id));
+  if (!ids.length) return res.status(400).json({ error: '穿搭至少要有一件衣物' });
+  const buf = await fs.promises.readFile(path.join(store.IMAGE_DIR, m[1])).catch(() => null);
+  if (!buf) return res.status(404).json({ error: '試穿圖已經不在了，請重新試穿' });
+  res.json(await store.setOutfitCover(ids, buf, String(name).slice(0, 60)));
 });
 app.delete('/api/outfits/:id', async (req, res) => { await store.deleteOutfit(req.params.id); res.json({ ok: true }); });
 
@@ -427,6 +463,18 @@ app.post('/api/me/photo', async (req, res) => {
     .resize(3200, 3200, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toBuffer();
   res.json(await saveBodyPhoto(src, req.body?.crop, src));
 });
+// 建議的範圍：找出照片裡的人，框成 3:4（上傳前帶縮小的照片；沒帶就用存著的原圖）
+app.post('/api/me/photo/frame', async (req, res) => {
+  let buf = req.body?.image ? decodeDataUrl(req.body.image) : null;
+  if (!buf) {
+    const s = store.getSettings();
+    const file = s.bodyPhotoSrc || s.bodyPhoto;
+    if (!file) return res.json({ crop: null });
+    buf = await fs.promises.readFile(path.join(store.IMAGE_DIR, file));
+  }
+  const crop = await suggestFrame(buf).catch((e) => { console.warn('找不到照片裡的人：', e.message); return null; });
+  res.json({ crop });
+});
 // 用留著的原圖重新裁一次範圍
 app.post('/api/me/photo/crop', async (req, res) => {
   const s = store.getSettings();
@@ -441,13 +489,16 @@ app.post('/api/tryon', async (req, res) => {
   if (!flatten.flattenAvailable()) return res.status(503).json({ error: '試穿需要 AI 整理模型（FLUX.2 klein），安裝方式見 README' });
   const photo = store.getSettings().bodyPhoto;
   if (!photo) return res.status(400).json({ error: '請先在設定上傳一張全身照', code: 'need-photo' });
-  const items = (req.body?.itemIds || []).map(store.getItem).filter(Boolean);
+  // fit：{ 衣物 id: 'tight'|'regular'|'loose'|'oversized' }，比較不同尺寸穿起來的樣子
+  const fit = req.body?.fit && typeof req.body.fit === 'object' ? req.body.fit : {};
+  const FITS = ['tight', 'regular', 'loose', 'oversized'];
+  const items = (req.body?.itemIds || []).map(store.getItem).filter(Boolean).map((i) => (FITS.includes(fit[i.id]) ? { ...i, fit: fit[i.id] } : i));
   const use = flatten.tryOnItems(items);
   if (!use.length) return res.status(400).json({ error: '這套沒有可以試穿的衣物（內衣不提供試穿）' });
   const seed = Number(req.body?.seed) || 0;
   const candidates = store.getSettings().tryonCandidates || 1;
   // 同一張照片＋同樣的衣服圖＋同一個種子 → 結果一樣，直接用存好的
-  const key = crypto.createHash('sha1').update(JSON.stringify([photo, use.map((i) => i.images.flat || i.images.cutout), seed, 3, candidates])).digest('hex').slice(0, 20);
+  const key = crypto.createHash('sha1').update(JSON.stringify([photo, use.map((i) => [i.images.flat || i.images.cutout, i.fit || '']), seed, 3, candidates])).digest('hex').slice(0, 20);
   const name = `tryon-${key}.jpg`;
   const file = path.join(store.IMAGE_DIR, name);
   if (!fs.existsSync(file)) {

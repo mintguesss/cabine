@@ -55,7 +55,7 @@ async function plan(root, rerender) {
 }
 
 export function tripView(root, rerender) {
-  const usable = state.items.filter((i) => !i.archived);
+  const usable = state.items.filter((i) => !i.archived && !i.wish);
   if (usable.length < 2) return h('div.empty', h('p', t('衣服還不夠搭配')));
 
   // 目的地

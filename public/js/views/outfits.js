@@ -84,7 +84,7 @@ export function renderOutfits(root, params) {
   if (w && Date.now() - w.at > 3600e3) fetchWeather(w.lat, w.lon, w.place).then((nw) => { ctl.temp = nw.temp; renderOutfits(root, new URLSearchParams()); }).catch(() => {});
 
   const t = tax();
-  const usable = state.items.filter((i) => !i.archived);
+  const usable = state.items.filter((i) => !i.archived && !i.wish);
   const head = h('section.page-head',
     h('div.eyebrow', new Date().toLocaleDateString(locale, { month: 'long', day: 'numeric', weekday: 'long' })),
     h('h1.display', '今天穿什麼'),
@@ -292,8 +292,17 @@ function savedList(root) {
   return h('div.looks', state.outfits.map((o, k) => {
     const items = o.itemIds.map(itemById).filter(Boolean);
     const art = collage(items, o.occasion || '');
+    // 有試穿封面就顯示穿起來的樣子，點一下換成衣服拼貼；分享一律用拼貼（不會不小心把自己的照片傳出去）
+    let showCover = !!o.cover;
+    const stage = h('div.look-stage');
+    const drawStage = () => stage.replaceChildren(showCover
+      ? h('div.look-canvas.look-cover', h('img', { src: 'images/' + o.cover, alt: '試穿封面', loading: 'lazy' }))
+      : art,
+    o.cover ? h('button.chip.chip-sm.look-flip', { onclick: () => { showCover = !showCover; drawStage(); } },
+      icon(showCover ? 'shirt' : 'person-standing', 'i-sm'), showCover ? '看衣服' : '看試穿') : '');
+    drawStage();
     return h('article.look', { style: { animationDelay: `${k * 60}ms` } },
-      art,
+      stage,
       h('div.look-body',
         h('div.look-head',
           h('div.look-title', o.name || lookTitle(items)),

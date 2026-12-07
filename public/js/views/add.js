@@ -9,6 +9,16 @@ import { attrEditor, attrTags } from '../editor.js';
 let queue = [];       // 還沒處理的照片（多選時）
 let session = null;   // 目前這張照片的辨識狀態
 let abort = null;
+let toWish = false;   // 加到想買清單（還沒買）而不是衣櫃
+
+/** 放進衣櫃還是想買清單 */
+function destSeg(onChange) {
+  const seg = h('div.seg.dest-seg', { role: 'group', 'aria-label': '放進' },
+    [[false, '衣櫃', 'shirt'], [true, '想買清單', 'shopping-bag']].map(([v, label, ic]) => h('button', {
+      'aria-pressed': String(toWish === v), onclick: () => { toWish = v; onChange(); },
+    }, icon(ic, 'i-sm'), label)));
+  return seg;
+}
 
 /** 從其他 App 分享進來的照片或連結（service worker 先放在快取裡） */
 async function takeShared() {
@@ -29,6 +39,8 @@ async function takeShared() {
 }
 
 export function renderAdd(root) {
+  const want = /[?&]wish=([01])/.exec(location.hash);
+  if (want) { toWish = want[1] === '1'; history.replaceState(null, '', location.pathname + '#/add'); }
   if (session) return renderSession(root);
   if (/[?&]shared=1/.test(location.hash)) {
     history.replaceState(null, '', location.pathname + '#/add');
@@ -52,8 +64,9 @@ export function renderAdd(root) {
 
   root.replaceChildren(
     h('section.page-head',
-      h('h1.display', '新增衣物'),
-      h('p.lede', '拍一件或一整堆都可以，會自動找出每一件、去背並辨識顏色、材質與風格。'),
+      h('h1.display', toWish ? '加到想買清單' : '新增衣物'),
+      h('p.lede', toWish ? '貼商品連結最方便，也可以拍店裡試穿或吊牌的照片。存進來後看看能跟衣櫃裡幾件搭、穿起來怎樣。' : '拍一件或一整堆都可以，會自動找出每一件、去背並辨識顏色、材質與風格。'),
+      destSeg(() => renderAdd(root)),
     ),
     h('div.source-grid',
       h('button.source.source-hero', { onclick: () => (DEMO ? pick([]) : camera.click()) },
@@ -194,8 +207,8 @@ function renderSession(root) {
     h('div.stage-wrap', stage, bar, s.drawing && h('div.hint-bar', icon('info', 'i-sm'), '在照片上拖曳，框出漏掉的衣服')),
     list,
   );
-  const saveBar = selected.length && !s.running ? h('div.save-bar', h('button.btn.btn-accent', { onclick: () => saveAll(root) },
-    icon('check', 'i-sm'), `加入衣櫃（${selected.length} 件）`)) : null;
+  const saveBar = selected.length && !s.running ? h('div.save-bar.add-save', destSeg(() => renderSession(root)), h('button.btn.btn-accent', { onclick: () => saveAll(root) },
+    icon('check', 'i-sm'), toWish ? tr('加到想買清單（{n} 件）', { n: selected.length }) : `加入衣櫃（${selected.length} 件）`)) : null;
   root.replaceChildren(head, layout, saveBar || '');
 }
 
@@ -296,12 +309,12 @@ async function saveAll(root) {
   for (const r of chosen) {
     try {
       const { subcategoryOptions, confidence, ...attrs } = r.attrs;
-      const saved = await api.saveItem(r.tempId, attrs, s.product);
+      const saved = await api.saveItem(r.tempId, { ...attrs, ...(toWish ? { wish: true } : {}) }, s.product);
       upsertItem(saved); ok++;
     } catch (e) { toast(e.message, { error: true }); }
   }
-  if (ok) toast(`已加入 ${ok} 件到衣櫃`);
+  if (ok) toast(toWish ? tr('已加到想買清單（{n} 件）', { n: ok }) : `已加入 ${ok} 件到衣櫃`);
   session = null;
   if (queue.length) nextPhoto(root);
-  else location.hash = '#/closet';
+  else { location.hash = toWish ? '#/closet?wish=1' : '#/closet'; toWish = false; }
 }

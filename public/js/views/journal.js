@@ -3,14 +3,14 @@ import { h, icon, imgUrl, sheet, daysSince, toast } from '../ui.js';
 import { state, tax, itemById, upsertItem } from '../state.js';
 import { api } from '../api.js';
 import { t as tr, locale } from '../i18n.js';
-import { priceOf, costPerWear, fmtMoney, idleItems, utilization } from '../insights.js';
+import { priceOf, costPerWear, fmtMoney, idleItems, utilization, spendBy } from '../insights.js';
 import { openItem } from './closet.js';
 import { collage } from './outfits.js';
 
 let month = new Date(); month.setDate(1);
 
 export function renderJournal(root) {
-  const items = state.items.filter((i) => !i.archived);
+  const items = state.items.filter((i) => !i.archived && !i.wish);
   root.replaceChildren(
     h('section.page-head', h('h1.display', '穿著日誌')),
     calendar(root),
@@ -101,6 +101,34 @@ async function setArchived(it, archived, root) {
   } catch (e) { toast(e.message, { error: true }); }
 }
 
+// 錢花在哪裡：依店家／品牌分組（封存的也算，想買的不算）
+let spendKey = 'store';
+function spendPanel() {
+  const all = state.items.filter((i) => !i.wish);
+  const has = { store: all.some((i) => i.store), brand: all.some((i) => i.brand) };
+  if (!has.store && !has.brand) return null;
+  if (!has[spendKey]) spendKey = has.store ? 'store' : 'brand';
+  const panel = h('div.panel.spend', { style: { marginTop: '14px' } });
+  const draw = () => {
+    const rows = spendBy(all, spendKey).slice(0, 6);
+    const max = Math.max(...rows.map((r) => r.total), 1);
+    const best = rows.filter((r) => r.count >= 2).sort((a, b) => b.avgWears - a.avgWears)[0];
+    panel.replaceChildren(
+      h('div.spend-head', h('h4', tr('錢花在哪裡')),
+        h('div.seg', [['store', '店家'], ['brand', '品牌']].map(([k, label]) => h('button', {
+          'aria-pressed': String(spendKey === k), disabled: !has[k], onclick: () => { spendKey = k; draw(); },
+        }, label)))),
+      h('div.spend-list', rows.map((r) => h('div.spend-row',
+        h('div.spend-name', h('b', r.name), h('span', tr('{n} 件・平均穿 {w} 次', { n: r.count, w: r.avgWears.toFixed(r.avgWears < 10 ? 1 : 0) }))),
+        h('div.spend-bar', h('i', { style: { width: (r.total / max) * 100 + '%' } })),
+        h('div.spend-total', r.total ? fmtMoney(r.total) : '—')))),
+      best && best.avgWears > 0 ? h('p.note', { style: { margin: '10px 0 0' } }, tr('{name} 買的最常穿：平均每件穿 {w} 次。', { name: best.name, w: best.avgWears.toFixed(1) })) : null,
+    );
+  };
+  draw();
+  return panel;
+}
+
 // 衣櫃健檢：利用率、每次穿著成本、可以整理掉的衣物、已封存
 function checkup(items, root) {
   const used = utilization(state.items, state.wears);
@@ -129,6 +157,7 @@ function checkup(items, root) {
               wornPriced.slice(0, 3).map((i) => miniRow(i, tr('每次 {c}・穿了 {n} 次', { c: fmtMoney(costPerWear(i)), n: i.wearCount })))) : null)
           : h('p.note', { style: { margin: 0 } }, tr('在衣物的編輯畫面填上價格（貼商品連結會自動抓），就能看出哪件最划算。'))),
     ),
+    spendPanel(),
     h('div.stats-grid', { style: { marginTop: '14px' } },
       h('div.panel',
         h('h4', tr('可以整理掉的')),

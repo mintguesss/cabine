@@ -4,6 +4,7 @@ import { api, restoreBackup, profile, switchProfile } from '../api.js';
 import { state } from '../state.js';
 import { searchCity, useCity, useLocation } from './outfits.js';
 import { bodyPhotoPanel } from '../tryon.js';
+import { bodyPanel, bodySummary } from '../sizeui.js';
 import { notifyPanel, calendarPanel } from '../notify.js';
 import { installPanel } from '../install.js';
 import { LANGS, lang, setLang, t } from '../i18n.js';
@@ -72,6 +73,7 @@ export function renderSettings(root, refreshStatus) {
     ),
     !demo && fold('set-notify', '每日穿搭通知', '', notifyPanel(redraw)),
     !demo && fold('set-calendar', '行事曆', st?.calendar ? t('已連結') : t('未連結'), calendarPanel(refreshStatus, redraw)),
+    (() => { const f = fold('set-body', '我的尺寸', bodySummary, bodyPanel(() => f.update())); return f; })(),
     fold('set-laundry', '洗衣提醒', st?.laundryRemind === false ? t('關') : t('開'),
       h('div.kv', h('span', '穿幾次提醒送洗'), h('span', toggle(st?.laundryRemind !== false, { laundryRemind: st?.laundryRemind === false }))),
       h('p.note', '上衣 2 次、褲子 3 次（牛仔褲 5 次）、外套 8 次後，記錄穿搭時會問要不要標成待洗。'),
@@ -112,7 +114,7 @@ export function renderSettings(root, refreshStatus) {
       h('a.btn.btn-ghost.btn-block.btn-sm', { href: 'https://github.com/mintguesss/cabine/blob/main/docs/ios-shortcut.md', target: '_blank', rel: 'noopener', style: { marginTop: '10px' } }, icon('link', 'i-sm'), '捷徑設定步驟'),
     ),
     !demo && st?.profiles && fold('set-family', '家人共用', people > 1 ? t('{n} 人・目前：{name}', { n: people, name: me?.name || t('我') }) : t('只有你'), profilesPanel(st, root, refreshStatus)),
-    fold('set-data', '資料與備份', t('{n} 件・{m} 套', { n: state.items.length, m: state.outfits.length }),
+    fold('set-data', '資料與備份', t('{n} 件・{m} 套', { n: state.items.filter((i) => !i.wish).length, m: state.outfits.length }),
       h('div.kv', h('span', '資料存放'), h('span', demo ? '這個瀏覽器（線上試用版）' : '伺服器 data/ 資料夾')),
       !demo && h('div.kv', h('span', '登入保護'), h('span', st?.passwordSet ? '已啟用' : '未設定（只允許本機與區網）')),
       !demo && backupPanel(),

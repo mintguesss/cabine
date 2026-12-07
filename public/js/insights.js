@@ -23,7 +23,7 @@ const DAY = 864e5;
  */
 export function idleItems(items, now = Date.now()) {
   return items
-    .filter((i) => !i.archived && i.category !== '內衣')
+    .filter((i) => !i.archived && !i.wish && i.category !== '內衣')
     .map((i) => {
       const last = i.lastWorn ? new Date(i.lastWorn).getTime() : null;
       const added = new Date(i.createdAt || now).getTime();
@@ -38,7 +38,7 @@ export function idleItems(items, now = Date.now()) {
 export function utilization(items, wears, days = 90, now = Date.now()) {
   const since = new Date(now - days * DAY).toISOString().slice(0, 10);
   const worn = new Set(wears.filter((w) => w.date >= since).flatMap((w) => w.itemIds));
-  const pool = items.filter((i) => !i.archived && i.category !== '內衣');
+  const pool = items.filter((i) => !i.archived && !i.wish && i.category !== '內衣');
   return pool.length ? pool.filter((i) => worn.has(i.id)).length / pool.length : 0;
 }
 
@@ -70,7 +70,7 @@ function colorDistance(a, b) {
 export function similarItems(attrs, items, excludeId = null) {
   if (!attrs?.subcategory) return [];
   return items
-    .filter((i) => !i.archived && i.id !== excludeId && i.category === attrs.category && i.subcategory === attrs.subcategory)
+    .filter((i) => !i.archived && !i.wish && i.id !== excludeId && i.category === attrs.category && i.subcategory === attrs.subcategory)
     .map((i) => {
       const d = colorDistance(attrs.colors?.[0], i.colors?.[0]);
       const score = (d < 12 ? 2 : d < 22 ? 1 : -9) + (i.pattern && i.pattern === attrs.pattern ? 1 : 0);
@@ -80,4 +80,22 @@ export function similarItems(attrs, items, excludeId = null) {
     .sort((a, b) => b.score - a.score || a.d - b.d)
     .slice(0, 2)
     .map((x) => x.item);
+}
+
+/**
+ * 錢花在哪裡：依店家或品牌（key＝'store'／'brand'）分組，
+ * 每組的總花費、件數、平均每件穿幾次。依花費排序（沒填價格的也算件數）。
+ */
+export function spendBy(items, key) {
+  const groups = new Map();
+  for (const i of items) {
+    const name = String(i[key] || '').trim();
+    if (!name) continue;
+    const k = name.toLowerCase();
+    const g = groups.get(k) || { name, total: 0, count: 0, wears: 0 };
+    g.total += priceOf(i) || 0; g.count++; g.wears += i.wearCount || 0;
+    groups.set(k, g);
+  }
+  return [...groups.values()].map((g) => ({ ...g, avgWears: g.wears / g.count }))
+    .sort((a, b) => b.total - a.total || b.count - a.count);
 }

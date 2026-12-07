@@ -87,6 +87,8 @@ async function js(expr) {
   return r.result?.result?.value;
 }
 async function go(url) { await cdp('Page.navigate', { url }); await sleep(600); }
+// 用 API 改了資料之後要整頁重新載入，畫面才會拿到新的資料
+const fresh = (hash) => go(BASE + '/?t=' + Date.now() + hash);
 const $count = (sel) => js(`return document.querySelectorAll(${JSON.stringify(sel)}).length`);
 
 async function step(name, fn) {
@@ -216,6 +218,69 @@ await step('全身照：調整範圍後再存，之後可以用原圖重裁', as
   const files = (await fs.promises.readdir(path.join(data, 'images'))).filter((f) => f.startsWith('me-'));
   assert(files.length === 1, '舊的全身照沒有清掉：' + files.join(', '));
   await api('/api/me/photo', 'DELETE');
+});
+
+await step('想買清單：不算在衣櫃裡，能看搭配，買了移進衣櫃', async () => {
+  const all = await api('/api/items');
+  const shoe = all.find((i) => i.category === '鞋子');
+  await api('/api/items/' + shoe.id, 'PATCH', { wish: true, price: 2980, store: '測試店' });
+  const m = await api(`/api/items/${shoe.id}/matches`);
+  assert(m.count > 0 && m.outfits.every((o) => o.itemIds.includes(shoe.id)), '想買的這件要排得出穿搭');
+  const sug = await api('/api/outfits/suggest', 'POST', { count: 8 });
+  assert(!sug.outfits.some((o) => o.itemIds.includes(shoe.id)), '一般推薦不能用到想買的衣服');
+  await fresh('#/closet');
+  await waitFor(() => js("return document.querySelector('.wish-switch') != null"), 8000, '想買按鈕');
+  assert(!(await js(`return [...document.querySelectorAll('.card-name')].some((e) => e.textContent === ${JSON.stringify(shoe.name)})`)), '衣櫃裡不該有想買的');
+  await js("document.querySelector('.wish-switch').click()");
+  await waitFor(() => js("return document.querySelectorAll('.card').length === 1"), 3000, '想買清單只有一件');
+  await js("document.querySelector('.card').click()");
+  await waitFor(() => js("return document.querySelectorAll('.sheet .wish-look').length > 0"), 5000, '搭配建議');
+  await js("document.querySelector('.sheet .tool-accent').click()");
+  await waitFor(async () => !(await api('/api/items')).find((i) => i.id === shoe.id).wish, 5000, '買了之後移進衣櫃');
+  await sleep(400);
+  await js("if (document.querySelector('.wish-switch[aria-pressed=\"true\"]')) document.querySelector('.wish-switch').click()");
+});
+
+await step('試穿結果存成穿搭封面，收藏裡看得到', async () => {
+  const all = await api('/api/items');
+  const ids = [all.find((i) => i.category === '上衣').id, all.find((i) => i.category === '下身').id];
+  const src = fs.readdirSync(path.join(data, 'images')).find((f) => f.endsWith('.webp'));
+  fs.copyFileSync(path.join(data, 'images', src), path.join(data, 'images', 'tryon-0123456789abcdef0123.jpg'));
+  const o = await api('/api/outfits/cover', 'POST', { itemIds: ids, tryon: '/images/tryon-0123456789abcdef0123.jpg', name: '封面測試' });
+  assert(o.cover && o.id, '要回傳有封面的穿搭');
+  const bad = await api('/api/outfits/cover', 'POST', { itemIds: ids, tryon: '/images/../closet.json' });
+  assert(bad.error, '不是試穿圖的路徑要拒絕');
+  await fresh('#/outfits');
+  await js(`await new Promise((r) => setTimeout(r, 600)); [...document.querySelectorAll('[role=tab]')].find((b) => b.textContent.includes('收藏')).click();`);
+  await waitFor(() => js("return document.querySelector('.look-cover img') != null"), 5000, '收藏裡的封面');
+  await api('/api/outfits/' + o.id, 'DELETE');
+  assert(!fs.existsSync(path.join(data, 'images', o.cover)), '刪除穿搭要一起刪封面');
+});
+
+await step('尺寸：填身材數據和尺寸表，衣物頁建議尺寸', async () => {
+  const r = await api('/api/settings', 'PATCH', { body: { height: 172, chest: 94, waist: 80, fit: 'regular', junk: 5 } });
+  assert(r.body?.chest === 94 && !('junk' in r.body), '身材數據要存、不認得的欄位丟掉');
+  const top = (await api('/api/items')).find((i) => i.category === '上衣');
+  const saved = await api('/api/items/' + top.id, 'PATCH', { sizeChart: { kind: 'garment', cols: ['chest'], rows: [{ size: 'S', v: { chest: [52, 52] } }, { size: 'M', v: { chest: [55, 55] } }, { size: 'XL', v: { chest: [999, 999] } }] } });
+  assert(saved.sizeChart.rows.length === 2, '不合理的數字要丟掉');
+  await fresh('#/closet');
+  await waitFor(() => js("return document.querySelector('.card') != null"), 8000, '衣物卡片');
+  await js(`[...document.querySelectorAll('.card')].find((c) => c.querySelector('.card-name').textContent === ${JSON.stringify(top.name)}).click()`);
+  await waitFor(() => js("return document.querySelector('.sheet .size-advice') != null"), 5000, '建議尺寸');
+  const advice = await js("return document.querySelector('.sheet .size-advice').textContent");
+  assert(advice.includes('M'), '建議的尺寸不對：' + advice);
+  await js("document.querySelector('.sheet-close').click()");
+  await sleep(400);
+});
+
+await step('日誌：錢花在哪裡（依店家／品牌）', async () => {
+  const all = await api('/api/items');
+  await api('/api/items/' + all[0].id, 'PATCH', { store: 'A 店', price: 1000 });
+  await api('/api/items/' + all[1].id, 'PATCH', { store: 'B 店', price: 300 });
+  await fresh('#/journal');
+  await waitFor(() => js("return document.querySelector('.spend .spend-row') != null"), 8000, '花費面板');
+  const first = await js("return document.querySelector('.spend .spend-row b').textContent");
+  assert(first === 'A 店', '花最多的要排第一：' + first);
 });
 
 await step('從其他 App 分享照片進來', async () => {

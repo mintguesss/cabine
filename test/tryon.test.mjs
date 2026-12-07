@@ -40,3 +40,18 @@ test('商品圖保留布料紋理', () => {
   assert.equal(textureOf(item('c', '外套', '刷毛外套', '灰')), 'fleece');
   assert.equal(textureOf(tee), '');
 });
+
+test('全身照建議範圍：只框最大的那個人，框成 3:4、不超出照片', async () => {
+  const { mainPersonBox, frameAround } = await import('../lib/tryon-compose.js');
+  const w = 400, h = 300, m = new Uint8Array(w * h);
+  const fill = (x1, y1, x2, y2) => { for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) m[y * w + x] = 255; };
+  fill(180, 100, 220, 250); // 主角
+  fill(10, 200, 14, 215);   // 遠處路人
+  fill(190, 255, 210, 270); // 被切開的鞋子
+  const b = mainPersonBox(m, w, h);
+  assert.deepEqual(b, { area: b.area, x1: 180, y1: 100, x2: 220, y2: 270 });
+  const f = frameAround(b, w, h);
+  assert.ok(f.x >= 0 && f.y >= 0 && f.x + f.w <= 1 + 1e-9 && f.y + f.h <= 1 + 1e-9);
+  assert.ok(Math.abs((f.w * w) / (f.h * h) - 0.75) < 0.01, '要是 3:4');
+  assert.ok(f.y * h <= 100 && (f.y + f.h) * h >= 270, '頭到腳都要在框裡');
+});

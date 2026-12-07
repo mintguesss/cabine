@@ -1,32 +1,48 @@
 // 衣櫃：分類瀏覽、搜尋、篩選，點一件看詳細與修改。
 import { h, icon, sheet, toast, confirmSheet, imgUrl, colorDot, fmtDate, daysSince, fold } from '../ui.js';
 import { openTryOn, tryOnAvailable } from '../tryon.js';
-import { state, tax, CAT_META, upsertItem, removeItem } from '../state.js';
+import { state, tax, CAT_META, upsertItem, removeItem, itemById } from '../state.js';
 import { api, switchProfile } from '../api.js';
 import { attrEditor } from '../editor.js';
-import { costPerWear, fmtMoney } from '../insights.js';
+import { costPerWear, fmtMoney, priceOf, similarItems } from '../insights.js';
+import { t as tt } from '../i18n.js';
+import { sizeFold, adviseSize } from '../sizeui.js';
 
-const view = { cat: '全部', q: '', sort: 'new', color: null, season: null, laundry: false };
+// wish：看「想買清單」（還沒買的衣服，不算在衣櫃裡）
+const view = { cat: '全部', q: '', sort: 'new', color: null, season: null, laundry: false, wish: false };
+const ownedItems = () => state.items.filter((i) => !i.archived && !i.wish);
 
 export function renderCloset(root) {
   const t = tax();
-  const items = state.items.filter((i) => !i.archived);
+  if (/[?&]wish=1/.test(location.hash)) { view.wish = true; view.cat = '全部'; history.replaceState(null, '', location.pathname + '#/closet'); }
+  const wishes = state.items.filter((i) => i.wish && !i.archived);
+  const items = view.wish ? wishes : ownedItems();
+  const switchList = () => { view.wish = !view.wish; view.cat = '全部'; view.laundry = false; draw(); };
 
   const worn = items.filter((i) => i.wearCount > 0).length;
+  const total = items.reduce((n, i) => n + (priceOf(i) || 0), 0);
+  const twins = view.wish ? items.filter((i) => similarItems(i, state.items, i.id).length).length : 0;
   const head = h('section.page-head',
     h('div.closet-head',
-      h('div', h('div.eyebrow', greeting(), whoChip()), h('h1.display', '我的衣櫃')),
-      h('a.btn.btn-sm', { href: '#/add' }, icon('plus', 'i-sm'), '新增'),
+      h('div', h('div.eyebrow', greeting(), whoChip()), h('h1.display', view.wish ? '想買清單' : '我的衣櫃')),
+      h('div', { style: { display: 'flex', gap: '8px' } },
+        h('button.btn.btn-ghost.btn-sm.wish-switch', { onclick: switchList, 'aria-pressed': String(view.wish) },
+          icon(view.wish ? 'shirt' : 'shopping-bag', 'i-sm'), view.wish ? '衣櫃' : wishes.length ? t2('想買 {n}', wishes.length) : '想買'),
+        h('a.btn.btn-sm', { href: view.wish ? '#/add?wish=1' : '#/add?wish=0' }, icon('plus', 'i-sm'), '新增')),
     ),
-    h('div.stat-row',
-      h('div.stat', h('b', items.length), h('span', '件衣物')),
-      h('div.stat', h('b', state.outfits.length), h('span', '套穿搭')),
-      h('div.stat', h('b', items.length ? `${Math.round((worn / items.length) * 100)}%` : '—'), h('span', '有在穿')),
-    ),
+    view.wish
+      ? h('div.stat-row',
+        h('div.stat', h('b', items.length), h('span', '件想買')),
+        h('div.stat', h('b', total ? fmtMoney(total) : '—'), h('span', '全部買要花')),
+        h('div.stat', h('b', twins), h('span', '件已經有很像的')))
+      : h('div.stat-row',
+        h('div.stat', h('b', items.length), h('span', '件衣物')),
+        h('div.stat', h('b', state.outfits.length), h('span', '套穿搭')),
+        h('div.stat', h('b', items.length ? `${Math.round((worn / items.length) * 100)}%` : '—'), h('span', '有在穿'))),
   );
 
   if (!items.length) {
-    root.replaceChildren(head, emptyState());
+    root.replaceChildren(head, view.wish ? wishEmpty() : emptyState());
     return;
   }
 
@@ -96,7 +112,8 @@ function itemCard(it, k) {
     // 放在圖片裡（右下角），才不會蓋到下面的名稱
     it.flatStatus === 'pending' && h('span.card-busy', icon('loader-circle', 'i-sm spin'), '整理中')),
   it.favorite && h('span.card-fav', icon('heart')),
-  it.laundry ? h('span.card-tag.card-wash', icon('washing-machine', 'i-sm'), '待洗') : idle != null && idle > 60 && h('span.card-tag', `${idle} 天沒穿`),
+  it.wish ? priceOf(it) != null && h('span.card-tag', fmtMoney(priceOf(it)))
+    : it.laundry ? h('span.card-tag.card-wash', icon('washing-machine', 'i-sm'), '待洗') : idle != null && idle > 60 && h('span.card-tag', `${idle} 天沒穿`),
   h('div.card-body',
     h('div.card-name', it.name),
     h('div.card-meta', (it.colors || []).slice(0, 3).map((c) => colorDot(c, palette)), h('span', it.subcategory || it.category)),
@@ -121,6 +138,46 @@ function whoChip() {
 function greeting() {
   const hr = new Date().getHours();
   return hr < 5 ? '夜深了' : hr < 11 ? '早安' : hr < 14 ? '午安' : hr < 18 ? '午後好' : '晚安';
+}
+
+/** 想買的衣服：能跟衣櫃裡幾件搭、推薦的幾套（可以直接試穿）、是不是已經有很像的、會不會補上衣櫃缺的 */
+function wishPanel(it) {
+  const stat = (b, label) => h('div.stat', h('b', b), h('span', label));
+  const stats = h('div.detail-stats', stat(priceOf(it) != null ? fmtMoney(priceOf(it)) : '—', it.store || '價格'), stat('…', '件搭得上'), stat('…', '套穿搭'));
+  const body = h('div.wish-body');
+  const rec = adviseSize(it);
+  if (rec?.best) body.append(h('p.wish-note.good', icon('sparkles', 'i-sm'), h('span', h('b', tt('建議尺寸 {s}', { s: rec.best })), ' ', h('span', '（在下面的「尺寸」可以比較不同尺寸穿起來的樣子）'))));
+  const twins = similarItems(it, state.items, it.id);
+  if (twins.length) {
+    body.append(h('p.wish-note.warn', icon('circle-alert', 'i-sm'),
+      h('span', h('span', '你已經有很像的：'), twins.slice(0, 3).map((x) => x.item.name).join('、'))));
+  }
+  api.matches(it.id).then((m) => {
+    stats.replaceChildren(stats.firstChild, stat(m.partners.length, '件搭得上'), stat(m.count + (m.more ? '+' : ''), '套穿搭'));
+    for (const g of m.fills) body.append(h('p.wish-note.good', icon('check', 'i-sm'), h('span', h('b', '補上缺口'), ' ', g)));
+    if (!m.count) { body.append(h('p.note', '衣櫃裡還找不到能一起搭的衣服。')); return; }
+    body.append(
+      h('div.wish-sub', m.season ? '換季後可以這樣搭' : '跟衣櫃這樣搭'),
+      ...m.outfits.map((o) => h('div.wish-look',
+        h('div.wish-look-imgs', o.itemIds.map(itemById).filter(Boolean).map((i) =>
+          h(i.id === it.id ? 'img.me' : 'img', { src: imgUrl(i, i.images?.flat ? 'flat' : 'thumb'), alt: i.name, loading: 'lazy' }))),
+        tryOnAvailable() && h('button.btn.btn-ghost.btn-sm', { onclick: () => openTryOn(o.itemIds, it.name) }, icon('person-standing', 'i-sm'), '試穿'),
+      )),
+    );
+  }).catch((e) => body.append(h('p.note', e.message)));
+  return h('div.wish-panel', stats, body);
+}
+
+/** 「想買 3」這種按鈕文字：數字放進翻譯範本 */
+const t2 = (s, n) => tt(s, { n });
+
+function wishEmpty() {
+  return h('div.empty',
+    h('div.empty-art', icon('shopping-bag', 'i-lg')),
+    h('h3', '想買清單是空的'),
+    h('p', '逛街看到喜歡的，先貼商品連結或拍照存進來：看看能跟衣櫃裡幾件搭、穿起來怎樣，再決定要不要買。'),
+    h('a.btn.btn-accent', { href: '#/add?wish=1' }, icon('plus'), '加一件想買的'),
+  );
 }
 
 function emptyState() {
@@ -236,7 +293,15 @@ export function openItem(id) {
         catch (err) { toast(err.message, { error: true }); e.currentTarget.disabled = false; }
       },
     });
+    // 想買的：買了就移進衣櫃（購買地點、連結原本就填好了）
+    const buyTool = it.wish && tool('check', '買了', { onclick: async (e) => {
+      e.currentTarget.disabled = true;
+      try { upsertItem(await api.updateItem(it.id, { wish: false })); close(); toast('已移進衣櫃'); }
+      catch (err) { toast(err.message, { error: true }); e.currentTarget.disabled = false; }
+    } });
+    buyTool?.classList.add('tool-accent');
     const tools = h('div.tools',
+      buyTool,
       tool('sparkles', '用這件搭配', { href: `#/outfits?anchor=${it.id}`, onclick: () => close() }),
       tryOnAvailable() && it.category !== '內衣' && tool('person-standing', '穿上試試', { onclick: () => openTryOn([it.id], it.name) }),
       flattenTool,
@@ -252,7 +317,7 @@ export function openItem(id) {
           try { upsertItem(await api.redoItem(it.id)); close(); toast('已重新處理，商品圖整理好會自動換上'); }
           catch (err) { toast(err.message, { error: true }); btn.disabled = false; }
         } }, icon('refresh-cw', 'i-sm'), '重新去背與辨識'),
-        h('button.btn.btn-ghost.btn-block.btn-sm', { onclick: async () => {
+        !it.wish && h('button.btn.btn-ghost.btn-block.btn-sm', { onclick: async () => {
           try { upsertItem(await api.updateItem(it.id, { archived: true })); close(); toast('已封存：可以在「日誌」放回衣櫃'); }
           catch (e) { toast(e.message, { error: true }); }
         } }, icon('archive', 'i-sm'), '封存（不穿了，要賣掉或捐出）'),
@@ -260,24 +325,25 @@ export function openItem(id) {
           const ok = await confirmSheet({ title: '刪除這件衣物？', body: `「${it.name}」和包含它的收藏穿搭都會刪除，無法復原。`, ok: '刪除', danger: true });
           if (!ok) return;
           try { await api.deleteItem(it.id); removeItem(it.id); close(); toast('已刪除'); } catch (e) { toast(e.message, { error: true }); }
-        } }, icon('trash-2', 'i-sm'), '刪除'),
+        } }, icon('trash-2', 'i-sm'), it.wish ? '刪除（不想買了）' : '刪除'),
       ),
     );
 
     return h('div',
       h('div.sheet-head', h('span.eyebrow', [it.category, it.subcategory].filter(Boolean).join(' · ')),
-        h('div', { style: { display: 'flex', gap: '8px' } }, wash, fav, h('button.btn.btn-icon.sheet-close', { onclick: close, 'aria-label': '關閉' }, icon('x')))),
+        h('div', { style: { display: 'flex', gap: '8px' } }, !it.wish && wash, fav, h('button.btn.btn-icon.sheet-close', { onclick: close, 'aria-label': '關閉' }, icon('x')))),
       hero,
-      h('div.detail-stats',
+      // 想買的：「買了」這排操作放在搭配分析前面，不用往下滑
+      it.wish ? [tools, wishPanel(it)] : [h('div.detail-stats',
         h('div.stat', h('b', it.wearCount || 0), h('span', '次穿著')),
         h('div.stat', h('b', idle == null ? '—' : idle), h('span', idle == null ? '還沒穿過' : '天前穿過')),
         costPerWear(it) != null
           ? h('div.stat', h('b', fmtMoney(costPerWear(it))), h('span', '每次穿著成本'))
           : h('div.stat', h('b', fmtDate(it.createdAt).replace('月', '/').replace('日', '')), h('span', '加入日期')),
-      ),
-      tools,
+      ), tools],
       it.flatStatus === 'failed' && h('p.note', '上次整理失敗，可以再試一次。'),
       editor,
+      it.category !== '配件' && sizeFold(it, async (patch) => { const saved = await api.updateItem(it.id, patch); upsertItem(saved); return saved; }),
       moreActions,
       saveBar,
     );

@@ -1,7 +1,7 @@
 // 穿搭推薦、旅行打包、偏好學習的規則測試（不需要模型，幾毫秒跑完）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suggestOutfits, planTrip, buildPrefs, wardrobeGaps, swingOf, laundryDue, planWeek } from '../lib/outfits.js';
+import { suggestOutfits, planTrip, buildPrefs, wardrobeGaps, swingOf, laundryDue, planWeek, wishMatches } from '../lib/outfits.js';
 
 const item = (id, category, subcategory, color, extra = {}) => ({
   id, category, subcategory, name: color + subcategory, colors: [{ name: color }], pattern: '素色',
@@ -131,4 +131,16 @@ test('一週穿搭：每天一套，連續兩天不穿同一件上衣，行程�
   const top = (d) => d.itemIds.find((id) => id.startsWith('t'));
   for (let k = 1; k < 4; k++) assert.notEqual(top(r.days[k]), top(r.days[k - 1]), `第 ${k + 1} 天和前一天同一件上衣`);
   assert.ok(r.days.every((d) => d.itemIds.length >= 2));
+});
+
+test('想買清單：算出能跟哪些衣服搭、補上哪個缺口', () => {
+  const noShoes = closet.filter((i) => i.category !== '鞋子');
+  const wish = item('w1', '鞋子', '休閒鞋', '白', { wish: true });
+  const r = wishMatches(noShoes, wish, { now: new Date(2026, 9, 10) });
+  assert.ok(r.count > 0 && r.outfits.every((o) => o.itemIds.includes('w1')), '每套都要有這雙');
+  assert.ok(r.partners.length >= 2 && !r.partners.includes('w1'));
+  assert.ok(r.fills.some((g) => g.includes('鞋子')), '應該補上缺鞋子');
+  // 夏天的短褲在冬天看：用夏天排
+  const shorts = item('w2', '下身', '短褲', '黑', { warmth: 1, seasons: ['夏'], wish: true });
+  assert.equal(wishMatches(closet, shorts, { now: new Date(2026, 0, 10) }).season, '夏');
 });

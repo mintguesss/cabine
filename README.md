@@ -14,7 +14,7 @@
 
 - **Add clothes from any photo**: camera, gallery (many at once), a shop link, or *Share → Cabine* from your phone's gallery or a shopping app (Android, once installed; on iPhone through a [Shortcut](docs/ios-shortcut.md)). One photo with five garments becomes five items, even when you're wearing them. A pile on the bed or a stuffed suitcase gets split piece by piece. Missed something? Draw a box around it.
 - **Clean product shots**: wrinkled, folded, hung on a chair? FLUX.2 [klein] 4B redraws each item as a flat, front-facing catalog photo (~7 s each, runs in the background). The original photo and the cut-out are kept, so you can switch back.
-- **Virtual try-on**: upload one full-body photo of yourself, then tap *Try on* on any outfit or single item (~10–20 s). Face, hair, pose and background stay; only the clothes change. *Best of 3* mode draws three versions and keeps the one closest to your clothes.
+- **Virtual try-on**: upload one full-body photo of yourself, then tap *Try on* on any outfit or single item (~10–20 s). Face, hair, pose and background stay; only the clothes change. *Best of 3* mode draws three versions and keeps the one closest to your clothes. When uploading, the photo is framed around you automatically (drag or pinch to adjust). Save a try-on you like as the outfit's cover.
 - **Outfit ideas from your own closet**: picks by local weather (Open-Meteo, no sign-up), occasion and style, with the reasons spelled out. On days with a big morning-to-evening temperature swing it adds a light layer you can take off. Pin a piece you want to wear, shuffle, save favorites, log what you wore. Thumbs up / down and what you actually wear teach it your taste.
 - **Calendar-aware**: paste a private iCal (.ics) link and today's events pick the occasion ("client meeting" → work, "wedding" → formal).
 - **Week plan**: seven days of outfits from the forecast and your calendar, with as few repeats as possible.
@@ -25,6 +25,9 @@
 - **Family**: everyone in the house gets their own closet, suggestions, wear history, try-on photo and calendar on the same server.
 - **Backup**: download the whole wardrobe (items, photos, outfits, history) as one file and restore it on a new machine. A weekly automatic backup is kept in `data/backups/` (last 4).
 - **Closet check-up**: utilization, cost per wear (add a price), pieces you haven't worn in months, and an archive for things to sell or donate.
+- **Wishlist**: save things you're thinking of buying (a shop link is easiest). Each one shows how many pieces in your closet it goes with, a few outfits with it, whether it fills a gap or duplicates something you own, and a try-on. *Bought it* moves it into your closet.
+- **Sizes**: enter your height and measurements once. Size charts are read from shop pages when they're plain tables, or paste / type one yourself; Cabine suggests a size for your preferred fit and can draw try-ons of the sizes you're torn between (snug / regular / roomy).
+- **Where the money went**: spending by store and brand, and where the pieces you actually wear come from.
 - **Duplicate warning**: adding something very similar to what you already own (same type, close color) gets a "same piece?" prompt, which also works for shop links before you buy.
 - **Journal**: outfit calendar, most-worn and long-forgotten pieces, and what your wardrobe is missing.
 - **Attributes you can edit**: ~150 garment types, colors (named from Lab color measurements), pattern, material, style, sleeve length, warmth, season, brand, price.

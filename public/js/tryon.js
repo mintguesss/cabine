@@ -1,7 +1,7 @@
 // 虛擬試穿：用自己的全身照試穿一套搭配（伺服器上的 FLUX.2 klein 生成，照片不外傳）。
 import { h, icon, sheet, toast } from './ui.js';
 import { api, fileToDataUrl } from './api.js';
-import { state } from './state.js';
+import { state, loadAll } from './state.js';
 import { t } from './i18n.js';
 
 const photoOf = () => state.status?.tryon?.photo || null;
@@ -10,15 +10,23 @@ const remember = (r) => { if (state.status?.tryon) Object.assign(state.status.tr
 
 /**
  * 調整全身照的範圍：固定 3:4 的框，拖曳移動、雙指／滾輪／拉桿縮放。
+ * suggest：伺服器找出的人的範圍（Promise）。auto＝還沒動過就直接套用；之後也能按「框住人」套用。
  * 回傳 { x, y, w, h }（0～1 的比例），取消回傳 null。
  */
-export function cropBodyPhoto(url, initial = null) {
+export function cropBodyPhoto(url, initial = null, { suggest = null, auto = false } = {}) {
   return new Promise((resolve) => {
     let result = null;
     sheet((close) => {
       const img = h('img.crop-img', { src: url, alt: '', draggable: false });
       const view = h('div.crop-view', img, h('div.crop-guide'));
       const zoom = h('input.crop-zoom', { type: 'range', min: 1, max: 6, step: 0.01, value: 1, 'aria-label': '縮放' });
+      let touched = false, hint = null;
+      const frameBtn = h('button.btn.btn-ghost', { hidden: true, onclick: () => { touched = true; apply(hint); } }, icon('user-round', 'i-sm'), '框住人');
+      suggest?.then((c) => {
+        if (!c || !view.isConnected) return;
+        hint = c; frameBtn.hidden = false;
+        if (auto && !touched) { initial = c; if (W && vw) apply(c); }
+      }).catch(() => {});
       let W = 0, H = 0, vw = 0, vh = 0, z = 1, tx = 0, ty = 0;
       const k = () => Math.max(vw / W, vh / H) * z;
       const clamp = () => {
@@ -66,7 +74,7 @@ export function cropBodyPhoto(url, initial = null) {
         if (p.length === 1) return { x: p[0][0], y: p[0][1], d: 0 };
         return { x: (p[0][0] + p[1][0]) / 2, y: (p[0][1] + p[1][1]) / 2, d: Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) };
       };
-      view.addEventListener('pointerdown', (e) => { try { view.setPointerCapture(e.pointerId); } catch { /* 合成事件沒有真的指標 */ } pts.set(e.pointerId, local(e)); last = { ...snap(), n: pts.size }; });
+      view.addEventListener('pointerdown', (e) => { touched = true; try { view.setPointerCapture(e.pointerId); } catch { /* 合成事件沒有真的指標 */ } pts.set(e.pointerId, local(e)); last = { ...snap(), n: pts.size }; });
       view.addEventListener('pointermove', (e) => {
         if (!pts.has(e.pointerId)) return;
         pts.set(e.pointerId, local(e));
@@ -80,10 +88,10 @@ export function cropBodyPhoto(url, initial = null) {
       const up = (e) => { pts.delete(e.pointerId); last = pts.size ? { ...snap(), n: pts.size } : null; };
       view.addEventListener('pointerup', up);
       view.addEventListener('pointercancel', up);
-      view.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = local(e); zoomAt(z * Math.exp(-e.deltaY / 400), x, y); }, { passive: false });
+      view.addEventListener('wheel', (e) => { e.preventDefault(); touched = true; const [x, y] = local(e); zoomAt(z * Math.exp(-e.deltaY / 400), x, y); }, { passive: false });
       // 框裡的拖曳不要變成「往下拉關閉面板」
       view.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
-      zoom.addEventListener('input', () => zoomAt(Number(zoom.value), vw / 2, vh / 2));
+      zoom.addEventListener('input', () => (touched = true) && zoomAt(Number(zoom.value), vw / 2, vh / 2));
 
       return h('div.crop-sheet',
         h('div.sheet-head',
@@ -93,7 +101,8 @@ export function cropBodyPhoto(url, initial = null) {
         h('div.crop-bar', icon('zoom-out', 'i-sm'), zoom, icon('zoom-in', 'i-sm')),
         h('p.note', '拖曳移動、雙指或拉桿縮放。頭到腳都留在框裡、人站在中間，試穿效果最好。'),
         h('div.crop-actions',
-          h('button.btn.btn-ghost', { onclick: () => apply(null) }, icon('maximize', 'i-sm'), '整張'),
+          h('button.btn.btn-ghost', { onclick: () => { touched = true; apply(null); } }, icon('maximize', 'i-sm'), '整張'),
+          frameBtn,
           h('button.btn.btn-accent', { onclick: () => { result = current(); close(); } }, icon('check', 'i-sm'), '使用這個範圍')),
       );
     }, { onClose: () => resolve(result) });
@@ -104,7 +113,7 @@ export function cropBodyPhoto(url, initial = null) {
 export async function adjustBodyPhoto() {
   const t = state.status?.tryon;
   if (!t?.photo) return null;
-  const crop = await cropBodyPhoto(t.src || t.photo, t.crop);
+  const crop = await cropBodyPhoto(t.src || t.photo, t.crop, { suggest: api.frameBodyPhoto(), auto: !t.crop });
   if (!crop) return null;
   try {
     const r = await api.cropBodyPhoto(crop);
@@ -125,7 +134,9 @@ export function pickBodyPhoto() {
       try {
         // 解析度留高一點：人在照片裡常常只佔一小塊，原圖越大，裁出來的細節越清楚
         const data = await fileToDataUrl(f, 3200);
-        const crop = await cropBodyPhoto(data);
+        // 先送一張小的去找人，裁切框一打開就框好；找不到人就維持整張
+        const small = await fileToDataUrl(f, 768).catch(() => null);
+        const crop = await cropBodyPhoto(data, null, { suggest: small ? api.frameBodyPhoto(small) : null, auto: true });
         if (!crop) return resolve(null);
         const r = await api.setBodyPhoto(data, crop);
         remember(r);
@@ -162,6 +173,36 @@ export function bodyPhotoPanel(onChange) {
     ),
     h('p.note', '照片和試穿結果只存在你的電腦（伺服器的 data/images/），不會上傳到任何外部服務。內衣類不提供試穿。'),
   );
+}
+
+/**
+ * 比較不同尺寸穿起來的樣子：同一件衣服用「合身／標準／寬鬆／太大」各畫一張（一張一張排隊生成）。
+ * choices：[{ label: 'S / M', fit, verdict }]
+ */
+export async function openSizeCompare(item, choices) {
+  if (!photoOf() && !(await pickBodyPhoto())) return;
+  let closed = false;
+  sheet((close) => {
+    const tiles = choices.map((c) => ({ c, box: h('div.sc-img', h('span.sc-wait', t('排隊中'))) }));
+    (async () => {
+      for (const tile of tiles) {
+        if (closed) return; // 面板關掉了就不再排
+        tile.box.replaceChildren(h('span.sc-wait', icon('loader-circle', 'i-sm spin'), t('試穿中…')));
+        try {
+          const r = await api.tryOn([item.id], 0, { [item.id]: tile.c.fit });
+          tile.box.replaceChildren(h('img', { src: r.url, alt: tile.c.label }));
+        } catch (e) { tile.box.replaceChildren(h('span.sc-wait', e.message)); }
+      }
+    })();
+    return h('div',
+      h('div.sheet-head',
+        h('div', h('span.eyebrow', '比較尺寸'), h('div.look-title', { style: { marginTop: '2px' } }, item.name)),
+        h('button.btn.btn-icon.sheet-close', { onclick: close, 'aria-label': '關閉' }, icon('x'))),
+      h('div.size-compare', tiles.map(({ c, box }) => h('figure.sc-tile', box,
+        h('figcaption', h('b', c.label), h('span.size-verdict.v-' + c.fit, c.verdict))))),
+      h('p.note', 'AI 依「偏緊／剛好／偏鬆」畫的示意，看整體感覺用；實際長度、版型以尺寸表為準。每張約 10～20 秒。'),
+    );
+  }, { onClose: () => { closed = true; } });
 }
 
 /** 打開試穿面板：沒有全身照就先請使用者上傳 */
@@ -209,6 +250,11 @@ export function openTryOn(itemIds, title = '') {
         actions.replaceChildren(
           h('button.btn.btn-ghost.btn-sm', { onclick: () => { seed++; run(); } }, icon('refresh-cw', 'i-sm'), '換一張'),
           h('a.btn.btn-ghost.btn-sm', { href: r.url, download: 'tryon.jpg' }, icon('download', 'i-sm'), '存檔'),
+          h('button.btn.btn-ghost.btn-sm', { onclick: async (e) => {
+            const btn = e.currentTarget; btn.disabled = true;
+            try { await api.saveCover(itemIds, r.url, title); await loadAll(); toast('已存成穿搭封面：在「穿搭 → 收藏」看得到'); }
+            catch (err) { toast(err.message, { error: true }); btn.disabled = false; }
+          } }, icon('bookmark', 'i-sm'), '存成封面'),
           h('button.btn.btn-ghost.btn-sm', { onclick: async () => { if (await adjustBodyPhoto()) { seed = 0; run(); } } }, icon('crop', 'i-sm'), '調整範圍'),
           h('button.btn.btn-ghost.btn-sm', { onclick: async () => { if (await pickBodyPhoto()) { seed = 0; run(); } } }, icon('camera', 'i-sm'), '換照片'),
         );
