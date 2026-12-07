@@ -75,6 +75,7 @@ export async function useLocation() {
 export const useCity = (c) => fetchWeather(c.lat, c.lon, c.name);
 
 export function renderOutfits(root, params) {
+  if (params.get('log')) return wearLogPage(root);
   if (params.get('anchor')) { ctl.anchor = params.get('anchor'); ctl.results = null; history.replaceState(null, '', '#/outfits'); }
   let w = savedWeather();
   if (ctl.temp == null && w) ctl.temp = w.temp;
@@ -86,8 +87,12 @@ export function renderOutfits(root, params) {
   const t = tax();
   const usable = state.items.filter((i) => !i.archived && !i.wish);
   const head = h('section.page-head',
-    h('div.eyebrow', new Date().toLocaleDateString(locale, { month: 'long', day: 'numeric', weekday: 'long' })),
-    h('h1.display', '今天穿什麼'),
+    h('div.closet-head',
+      h('div',
+        h('div.eyebrow', new Date().toLocaleDateString(locale, { month: 'long', day: 'numeric', weekday: 'long' })),
+        h('h1.display', '今天穿什麼')),
+      h('a.btn.btn-ghost.btn-sm', { href: '#/outfits?log=1', 'aria-label': '穿著紀錄' }, icon('calendar-days', 'i-sm'), '紀錄'),
+    ),
   );
 
   const tabs = h('div.tabs-inline', { role: 'tablist' },
@@ -98,20 +103,20 @@ export function renderOutfits(root, params) {
   );
 
   if (ctl.tab === 'saved') {
-    root.replaceChildren(head, tabs, savedList(root));
+    root.replaceChildren(head, tabs, laundryBar(), savedList(root));
     return;
   }
   if (ctl.tab === 'week') {
-    root.replaceChildren(head, tabs, weekView(root, () => { if (ctl.tab === 'week') renderOutfits(root, new URLSearchParams()); }));
+    root.replaceChildren(head, tabs, laundryBar(), weekView(root, () => { if (ctl.tab === 'week') renderOutfits(root, new URLSearchParams()); }));
     return;
   }
   if (ctl.tab === 'trip') {
-    root.replaceChildren(head, tabs, tripView(root, () => renderOutfits(root, new URLSearchParams())));
+    root.replaceChildren(head, tabs, laundryBar(), tripView(root, () => renderOutfits(root, new URLSearchParams())));
     return;
   }
 
   if (usable.length < 2) {
-    root.replaceChildren(head, tabs, h('div.empty', h('h3', '衣服還不夠搭配'), h('p', '至少需要一件上衣和一件下身（或一件洋裝）。'), h('a.btn.btn-accent', { href: '#/add' }, icon('camera'), '新增衣物')));
+    root.replaceChildren(head, tabs, laundryBar(), h('div.empty', h('h3', '衣服還不夠搭配'), h('p', '至少需要一件上衣和一件下身（或一件洋裝）。'), h('a.btn.btn-accent', { href: '#/add' }, icon('camera'), '新增衣物')));
     return;
   }
 
@@ -171,7 +176,7 @@ export function renderOutfits(root, params) {
     h('button.btn', { onclick: () => generate(root, true) }, icon('shuffle', 'i-sm'), ctl.results ? '換一批' : '幫我搭配'));
 
   const gaps = ctl.gaps.length ? h('div.gaps', h('b', '衣櫃小建議'), h('ul', ctl.gaps.map((g) => h('li', g)))) : null;
-  root.replaceChildren(head, tabs, h('div', { style: { marginTop: '18px' } }, weather), controls, looks, regen, gaps || '');
+  root.replaceChildren(head, tabs, laundryBar(), h('div', { style: { marginTop: '18px' } }, weather), controls, looks, regen, gaps || '');
   if (!ctl.results && !ctl.loading) generate(root);
 }
 
@@ -321,20 +326,101 @@ function savedList(root) {
   }));
 }
 
+/** 穿著紀錄：一天一行，最新的在上面；按錯可以刪掉（有復原） */
+/** 穿著紀錄（一整頁）：一天一行，最新的在上面；刪除前先確認，刪了還能復原 */
+function wearLogPage(root) {
+  const list = h('div.wear-log');
+  const count = h('small.wear-count');
+  const draw = () => {
+    const wears = [...state.wears].sort((a, b) => b.date.localeCompare(a.date));
+    count.textContent = t('{n} 天', { n: wears.length });
+    if (!wears.length) { list.replaceChildren(h('div.empty', h('p', '還沒有紀錄。按「今天穿這套」就會記在這裡。'))); return; }
+    list.replaceChildren(...wears.map((w) => {
+      const items = w.itemIds.map(itemById).filter(Boolean);
+      const [y, m, d] = w.date.split('-').map(Number);
+      const day = new Date(y, m - 1, d).toLocaleDateString(locale, { ...(y !== new Date().getFullYear() && { year: 'numeric' }), month: 'numeric', day: 'numeric', weekday: 'short' });
+      return h('div.wear-row',
+        h('div.wear-date', day),
+        h('div.wear-thumbs', items.map((i) => h('img', { src: imgUrl(i), alt: i.name, title: i.name, onclick: () => openItem(i.id) }))),
+        h('div.wear-names', items.map((i) => i.name).join('、') || t('（衣物已刪除）')),
+        h('button.btn.btn-ghost.btn-icon.btn-sm', { 'aria-label': t('刪除這天的紀錄'), onclick: async () => {
+          const ok = await confirmSheet({ title: t('刪除{d}的紀錄？', { d: day }), body: items.map((i) => i.name).join('、'), ok: t('刪除'), danger: true });
+          if (!ok) return;
+          try {
+            await api.deleteWear(w.date);
+            setDue([]);
+            await loadAll(); draw();
+            toast(t('已刪除這天的紀錄'), { action: { label: t('復原'), onClick: async () => {
+              try { await api.logWear({ date: w.date, itemIds: w.itemIds, outfitId: w.outfitId || null }); await loadAll(); draw(); }
+              catch (e) { toast(e.message, { error: true }); }
+            } } });
+          } catch (e) { toast(e.message, { error: true }); }
+        } }, icon('trash-2', 'i-sm')),
+      );
+    }));
+  };
+  draw();
+  window.scrollTo(0, 0);
+  root.replaceChildren(
+    h('section.page-head',
+      h('div.closet-head',
+        h('div',
+          h('a.eyebrow.wear-back', { href: '#/outfits' }, icon('chevron-left', 'i-sm'), '穿搭'),
+          h('h1.display', '穿著紀錄', count)),
+      ),
+    ),
+    list,
+  );
+}
+
 /** 記錄今天穿的；有衣服穿到該洗的次數，問要不要直接標成待洗 */
 export async function logWearAndAsk(w) {
-  const r = await api.logWear(w);
-  await loadAll();
-  toast('已記錄今天的穿搭');
-  const due = (r.due || []).map(itemById).filter(Boolean);
-  if (!due.length) return;
-  const ok = await confirmSheet({
-    title: '這幾件該洗了？',
-    body: `${due.map((i) => i.name).join('、')} 上次洗完後已經穿了好幾次。標成待洗的話，洗好前不會出現在推薦裡。`,
-    ok: '標成待洗',
-  });
-  if (!ok) return;
-  for (const it of due) await api.updateItem(it.id, { laundry: true });
-  await loadAll();
-  toast('已標成待洗');
+  // 用手機當地的日期（伺服器預設是 UTC，台灣早上 8 點前會記成前一天）
+  const date = w.date || new Date().toLocaleDateString('sv');
+  const prev = state.wears.find((x) => x.date === date); // 同一天原本的紀錄會被蓋掉，復原時放回去
+  const r = await api.logWear({ ...w, date });
+  // 先回饋、資料在背景更新；該洗的衣服不跳視窗打斷，穿搭頁上方留一條提示，穿完再按
+  toast('已記錄今天的穿搭', { action: { label: t('復原'), onClick: async () => {
+    try {
+      if (prev) await api.logWear({ itemIds: prev.itemIds, outfitId: prev.outfitId || null, date });
+      else await api.deleteWear(date);
+      setDue([]); document.querySelector('.laundry-bar')?.remove();
+      await loadAll();
+      toast(prev ? '已改回原本的紀錄' : '已取消今天的紀錄');
+    } catch (e) { toast(e.message, { error: true }); }
+  } } });
+  setDue(r.due || []);
+  // 穿搭頁不會因為資料更新整頁重畫（推薦結果會不見），提示條直接插在分頁下面
+  const tabsEl = document.querySelector('.tabs-inline');
+  if (tabsEl) { tabsEl.parentElement.querySelector('.laundry-bar')?.remove(); const bar = laundryBar(); if (bar) tabsEl.after(bar); }
+  loadAll().catch(() => {});
+}
+
+// 「穿到該洗的次數」的衣服，記在這台裝置上，直到按了待洗或不用
+const DUE_KEY = 'cabine-laundry-due';
+function setDue(ids) {
+  if (ids.length) localStorage.setItem(DUE_KEY, JSON.stringify(ids)); else localStorage.removeItem(DUE_KEY);
+}
+function dueItems() {
+  let ids = [];
+  try { ids = JSON.parse(localStorage.getItem(DUE_KEY)) || []; } catch { /* 壞掉就當沒有 */ }
+  return ids.map(itemById).filter((i) => i && !i.laundry && !i.archived);
+}
+function laundryBar() {
+  const due = dueItems();
+  if (!due.length) return '';
+  const redraw = () => bar.remove();
+  const bar = h('div.laundry-bar',
+    icon('washing-machine', 'i-sm'),
+    h('div.laundry-text', h('b', '穿完記得洗'), h('span', due.map((i) => i.name).join('、'))),
+    h('button.btn.btn-sm', { onclick: async () => {
+      try {
+        for (const it of due) await api.updateItem(it.id, { laundry: true });
+        setDue([]); await loadAll(); redraw();
+        toast('已標成待洗');
+      } catch (e) { toast(e.message, { error: true }); }
+    } }, '標成待洗'),
+    h('button.btn.btn-ghost.btn-icon.btn-sm', { 'aria-label': '不用', onclick: () => { setDue([]); redraw(); } }, icon('x', 'i-sm')),
+  );
+  return bar;
 }

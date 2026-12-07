@@ -128,7 +128,8 @@ CATEGORY_PROMPT = {
 
 PROMPT = (
     "Turn this into a clean e-commerce product photo of the same {noun}, {layout}. "
-    "Freshly steamed and neatly smoothed: the fabric drapes naturally with only a few soft, gentle folds, "
+    "Freshly steamed and pressed: the fabric lies smooth and flat with only soft natural shading, "
+    "no diagonal creases or fold lines across the body or legs, "
     "never crumpled, creased, puckered or stiff like cardboard. Perfectly centered, front view, "
     "on a plain light gray background with soft even studio lighting and a subtle shadow. "
     "Keep exactly the same type of garment, cut, collar, length, colors, fabric, texture, print, text, logo, buttons and all details. "

@@ -117,11 +117,15 @@ test('同一批不重複同一件上衣；換一批不給一模一樣的組合',
 });
 
 test('穿到次數就提醒送洗，洗好後重新算', () => {
-  const wears = [{ date: '2026-12-01', itemIds: ['t1', 'b1', 's1'] }, { date: '2026-12-03', itemIds: ['t1', 'b1', 's1'] }];
-  const due = laundryDue(closet, wears).map((i) => i.id);
-  assert.deepEqual(due, ['t1']); // T 恤 2 次到了；牛仔褲要 5 次；鞋子不提醒
-  const washed = closet.map((i) => (i.id === 't1' ? { ...i, washedAt: '2026-12-02' } : i));
-  assert.deepEqual(laundryDue(washed, wears).map((i) => i.id), []);
+  const wears = [{ date: '2026-12-01', itemIds: ['t1', 'b1', 'o2', 's1'] }, { date: '2026-12-03', itemIds: ['t1', 'b1', 'o2', 's1'] }];
+  // 預設：上衣、褲子穿 1 次就提醒，外套 3 次（穿了 2 次還沒到），鞋子不提醒
+  assert.deepEqual(laundryDue(closet, wears).map((i) => i.id), ['t1', 'b1']);
+  const washed = closet.map((i) => (i.id === 't1' ? { ...i, washedAt: '2026-12-03' } : i));
+  assert.deepEqual(laundryDue(washed, wears).map((i) => i.id), ['b1']);
+  // 自訂：褲子 3 次、外套 2 次
+  assert.deepEqual(laundryDue(closet, wears, { 下身: 3, 外套: 2 }).map((i) => i.id), ['t1', 'o2']);
+  // 不合理的數字不採用，回到預設
+  assert.deepEqual(laundryDue(closet, wears, { 上衣: 0, 外套: 'x' }).map((i) => i.id), ['t1', 'b1']);
 });
 
 test('一週穿搭：每天一套，連續兩天不穿同一件上衣，行程決定場合', () => {

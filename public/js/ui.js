@@ -41,10 +41,14 @@ export function icon(name, cls = '') {
   return svg;
 }
 
-export function toast(msg, { error = false, ms = 3200 } = {}) {
-  const el = h('div.toast' + (error ? '.err' : ''), icon(error ? 'circle-alert' : 'check', 'i-sm'), msg);
+/** action：{ label, onClick }，例如「復原」；有按鈕時停久一點，讓人來得及按 */
+export function toast(msg, { error = false, ms, action = null } = {}) {
+  let gone = false;
+  const hide = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+  const el = h('div.toast' + (error ? '.err' : ''), icon(error ? 'circle-alert' : 'check', 'i-sm'), h('span', { style: { flex: 1 } }, msg),
+    action && h('button.toast-action', { onclick: () => { hide(); action.onClick(); } }, action.label));
   document.getElementById('toast-root').append(el);
-  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, ms);
+  setTimeout(hide, ms ?? (action ? 6000 : 3200));
 }
 
 /** 底部面板。回傳 { el, close }。 */
@@ -95,7 +99,11 @@ export function confirmSheet({ title, body, ok = '確定', danger = false }) {
   });
 }
 
-export const imgUrl = (item, kind = 'thumb') => (item.images?.[kind] ? `images/${item.images[kind]}` : '');
+// 沒指定哪一張時：有 AI 整理過的商品圖就用它（月曆、統計、清單的小圖也一致），沒有才用去背縮圖
+export const imgUrl = (item, kind) => {
+  const k = kind || (item.images?.flat ? 'flat' : 'thumb');
+  return item.images?.[k] ? `images/${item.images[k]}` : '';
+};
 export const tempUrl = (tempId, kind = 'thumb') => `/api/tmp/${tempId}/${kind}`;
 
 export function colorDot(c, palette) {

@@ -55,8 +55,10 @@ export function weekView(root, rerender) {
       const its = d.itemIds.map(itemById).filter(Boolean);
       const wi = weatherInfo(d.code);
       return h('article.look.trip-day',
-        collage(its, fmt(d.date) + (d.date === todayStr ? ` · ${t('今天')}` : '')),
+        collage(its),
         h('div.look-body',
+          // 日期放在文字區：拼貼上的小標籤在手機上會壓到衣服，所以不用它
+          h('div.day-date', fmt(d.date), d.date === todayStr ? h('span.day-today', t('今天')) : null),
           h('div.trip-weather', icon(d.rain ? 'cloud-rain' : d.snow ? 'snowflake' : wi.icon, 'i-sm'),
             `${d.lo}～${d.hi}°C`, wi.text ? `・${t(wi.text)}` : '', d.occasion && d.occasion !== '日常' ? `・${t(d.occasion)}` : ''),
           d.events?.length ? h('div.note', { style: { margin: '4px 0 0' } }, d.events.join('、')) : null,

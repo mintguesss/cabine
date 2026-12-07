@@ -136,8 +136,9 @@ function result(r) {
       const its = d.itemIds.map(itemById).filter(Boolean);
       const wi = weatherInfo(d.code);
       return h('article.look.trip-day',
-        collage(its, fmt(d.date)),
+        collage(its),
         h('div.look-body',
+          h('div.day-date', fmt(d.date)),
           h('div.trip-weather', icon(d.rain ? 'cloud-rain' : d.snow ? 'snowflake' : wi.icon, 'i-sm'),
             d.hi != null ? `${d.lo}～${d.hi}°C` : `${d.temp}°C`, wi.text ? `・${t(wi.text)}` : ''),
           h('ul.look-reasons', d.reasons.map((x) => h('li', x)))),

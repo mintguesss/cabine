@@ -9,7 +9,7 @@ import { execFile } from 'node:child_process';
 import { normalizeImage } from './lib/image.js';
 import { analyzePhoto, analyzeRegion, getTemp, dropTemp, localStatus, reprocessItem } from './lib/pipeline.js';
 import { fetchProduct, LinkError, isPrivateIp } from './lib/product.js';
-import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip, planWeek, laundryDue, wishMatches } from './lib/outfits.js';
+import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip, planWeek, laundryDue, wishMatches, washRules, cleanWashRules } from './lib/outfits.js';
 import { fetchEvents, occasionForDay } from './lib/calendar.js';
 import * as store from './lib/store.js';
 import * as backup from './lib/backup.js';
@@ -162,6 +162,7 @@ app.get('/api/status', async (req, res) => {
     season: seasonOf(),
     calendar: settings.calendarUrl || '',
     laundryRemind: settings.laundryRemind !== false,
+    washAfter: washRules(settings.washAfter),
     body: settings.body || null,
     profiles: store.listProfiles(),
     profile: store.currentProfile(),
@@ -179,6 +180,7 @@ app.patch('/api/settings', async (req, res) => {
   if (typeof req.body?.autoFlatten === 'boolean') patch.autoFlatten = req.body.autoFlatten;
   if ([1, 3].includes(req.body?.tryonCandidates)) patch.tryonCandidates = req.body.tryonCandidates;
   if (typeof req.body?.laundryRemind === 'boolean') patch.laundryRemind = req.body.laundryRemind;
+  if (req.body?.washAfter && typeof req.body.washAfter === 'object') patch.washAfter = cleanWashRules(req.body.washAfter);
   if (req.body?.body !== undefined) patch.body = cleanBody(req.body.body);
   if (req.body?.calendarUrl !== undefined) {
     const u = String(req.body.calendarUrl || '').trim();
@@ -519,7 +521,7 @@ app.post('/api/tryon', async (req, res) => {
   const seed = Number(req.body?.seed) || 0;
   const candidates = store.getSettings().tryonCandidates || 1;
   // 同一張照片＋同樣的衣服圖＋同一個種子 → 結果一樣，直接用存好的
-  const key = crypto.createHash('sha1').update(JSON.stringify([photo, use.map((i) => [i.images.flat || i.images.cutout, i.fit || '']), seed, 3, candidates])).digest('hex').slice(0, 20);
+  const key = crypto.createHash('sha1').update(JSON.stringify([photo, use.map((i) => [i.images.flat || i.images.cutout, i.fit || '']), seed, 5, candidates])).digest('hex').slice(0, 20);
   const name = `tryon-${key}.jpg`;
   const file = path.join(store.IMAGE_DIR, name);
   if (!fs.existsSync(file)) {
@@ -596,8 +598,12 @@ app.post('/api/wears', async (req, res) => {
   if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: '沒有選衣物' });
   const wear = await store.logWear({ itemIds, date, outfitId });
   // 穿到該洗的次數了：回傳給前端問要不要標成待洗
-  const due = store.getSettings().laundryRemind === false ? [] : laundryDue(itemIds.map(store.getItem).filter(Boolean), store.listWears()).map((i) => i.id);
+  const due = store.getSettings().laundryRemind === false ? [] : laundryDue(itemIds.map(store.getItem).filter(Boolean), store.listWears(), store.getSettings().washAfter).map((i) => i.id);
   res.json({ ...wear, due });
+});
+app.delete('/api/wears/:date', async (req, res) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(req.params.date)) return res.status(400).json({ error: '日期格式不對' });
+  (await store.deleteWear(req.params.date)) ? res.json({ ok: true }) : res.status(404).json({ error: '這天沒有紀錄' });
 });
 
 app.use((err, _req, res, _next) => {

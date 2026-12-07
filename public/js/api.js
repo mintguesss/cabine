@@ -57,6 +57,7 @@ export const api = {
   saveCover: (itemIds, tryon, name) => req('POST', '/api/outfits/cover', { itemIds, tryon, name }),
   wears: () => req('GET', '/api/wears'),
   logWear: (w) => req('POST', '/api/wears', w),
+  deleteWear: (date) => req('DELETE', `/api/wears/${date}`),
   region: (b) => req('POST', '/api/analyze-region', b),
   flatten: (id) => req('POST', `/api/items/${id}/flatten`),
   redoItem: (id) => req('POST', `/api/items/${id}/redo`),

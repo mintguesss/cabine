@@ -9,6 +9,21 @@ import { notifyPanel, calendarPanel } from '../notify.js';
 import { installPanel } from '../install.js';
 import { LANGS, lang, setLang, t } from '../i18n.js';
 
+// 洗衣提醒：每個類別穿幾次要洗（預設外套 3 次、其他 1 次）
+function washSteppers(rules, redraw) {
+  const save = async (cat, n) => {
+    try { await api.settings({ washAfter: { ...rules, [cat]: n } }); state.status = await api.status(); redraw(); } catch (e) { toast(e.message, { error: true }); }
+  };
+  return h('div', ['上衣', '下身', '洋裝連身', '外套', '內衣'].map((cat) => {
+    const n = rules[cat] || (cat === '外套' ? 3 : 1);
+    return h('div.kv', h('span', cat),
+      h('div.stepper', { style: { height: '36px', gap: '8px' } },
+        h('button.btn.btn-ghost.btn-icon.btn-sm', { type: 'button', disabled: n <= 1, 'aria-label': '−', onclick: () => save(cat, n - 1) }, '−'),
+        h('b', { style: { fontSize: '15px', minWidth: '4ch' } }, t('{n} 次', { n })),
+        h('button.btn.btn-ghost.btn-icon.btn-sm', { type: 'button', disabled: n >= 30, 'aria-label': '+', onclick: () => save(cat, n + 1) }, '+')));
+  }));
+}
+
 // 風格：精品（styles.css，預設）或改版前的經典版（styles-classic.css）
 function setSkin(k) {
   if (k === 'classic') localStorage.setItem('skin', 'classic'); else localStorage.removeItem('skin');
@@ -88,8 +103,9 @@ export function renderSettings(root, refreshStatus) {
     !demo && fold('set-calendar', '行事曆', st?.calendar ? t('已連結') : t('未連結'), calendarPanel(refreshStatus, redraw)),
     (() => { const f = fold('set-body', '我的尺寸', bodySummary, bodyPanel(() => f.update())); return f; })(),
     fold('set-laundry', '洗衣提醒', st?.laundryRemind === false ? t('關') : t('開'),
-      h('div.kv', h('span', '穿幾次提醒送洗'), h('span', toggle(st?.laundryRemind !== false, { laundryRemind: st?.laundryRemind === false }))),
-      h('p.note', '上衣 2 次、褲子 3 次（牛仔褲 5 次）、外套 8 次後，記錄穿搭時會問要不要標成待洗。'),
+      h('div.kv', h('span', '記錄穿搭時提醒送洗'), h('span', toggle(st?.laundryRemind !== false, { laundryRemind: st?.laundryRemind === false }))),
+      st?.laundryRemind !== false && washSteppers(st?.washAfter || {}, redraw),
+      h('p.note', '上次洗完後穿到這個次數，記錄穿搭時，穿搭頁上方會出現「穿完記得洗」，按一下就標成待洗。鞋子、包包、配件不提醒。'),
     ),
 
     !demo && h('h2.section-title', 'AI'),

@@ -1,6 +1,6 @@
 // 日誌：穿著月曆＋衣櫃統計（類別、色彩分布、最常穿、很久沒穿）。
-import { h, icon, imgUrl, sheet, daysSince, toast } from '../ui.js';
-import { state, tax, itemById, upsertItem } from '../state.js';
+import { h, icon, imgUrl, sheet, daysSince, toast, confirmSheet } from '../ui.js';
+import { state, tax, itemById, upsertItem, loadAll } from '../state.js';
 import { api } from '../api.js';
 import { t as tr, locale } from '../i18n.js';
 import { priceOf, costPerWear, fmtMoney, idleItems, utilization, spendBy } from '../insights.js';
@@ -56,6 +56,18 @@ function showDay(ds, w) {
     h('div.sheet-head', h('span.eyebrow', ds), h('button.btn.btn-icon.sheet-close', { onclick: close, 'aria-label': '關閉' }, icon('x'))),
     h('div.look', { style: { boxShadow: 'none' } }, collage(items)),
     h('div.look-items', { style: { marginTop: '14px' } }, items.map((i) => h('button.chip.chip-sm', { onclick: () => { close(); openItem(i.id); } }, i.name))),
+    // 按錯「今天穿這套」、或記錯天：可以從月曆刪掉
+    h('button.btn.btn-ghost.btn-block', { style: { marginTop: '18px' }, onclick: async () => {
+      const ok = await confirmSheet({ title: tr('刪除{d}的紀錄？', { d: ds }), body: items.map((i) => i.name).join('、'), ok: '刪除', danger: true });
+      if (!ok) return;
+      try {
+        await api.deleteWear(ds);
+        state.wears = await api.wears();
+        await loadAll();
+        close();
+        toast(tr('已刪除這天的紀錄'));
+      } catch (e) { toast(e.message, { error: true }); }
+    } }, icon('trash-2', 'i-sm'), '刪除這天的紀錄'),
   ));
 }
 

@@ -1,6 +1,6 @@
 // 線上試用版（GitHub Pages）的「伺服器」：示範衣櫃存在這個瀏覽器的 localStorage，推薦在瀏覽器裡算。
 // 只有 scripts/build-demo.mjs 打包出來的網站會載入（index.html 設了 window.CABINE_DEMO）。
-import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip, planWeek, laundryDue, wishMatches } from './demo-lib/outfits.js';
+import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip, planWeek, laundryDue, wishMatches, washRules, cleanWashRules } from './demo-lib/outfits.js';
 import { t } from './i18n.js';
 
 const KEY = 'cabine-demo-v1';
@@ -52,8 +52,9 @@ const routes = [
     flatten: { available: false, queued: 0, auto: false },
     tryon: { available: false, photo: null },
     season: seasonOf(), calendar: '', taxonomy, body: db.settings.body || null,
+    laundryRemind: db.settings.laundryRemind !== false, washAfter: washRules(db.settings.washAfter),
   })],
-  ['PATCH', /^\/api\/settings$/, (b) => { Object.assign(db.settings, b); return db.settings; }],
+  ['PATCH', /^\/api\/settings$/, (b) => { Object.assign(db.settings, b.washAfter ? { ...b, washAfter: cleanWashRules(b.washAfter) } : b); return db.settings; }],
   ['GET', /^\/api\/today/, () => ({ events: [], occasion: null })],
   ['GET', /^\/api\/items$/, () => db.items],
   ['PATCH', /^\/api\/items\/(\w+)$/, (b, [itemId]) => {
@@ -108,7 +109,12 @@ const routes = [
     db.wears = db.wears.filter((w) => w.date !== date);
     db.wears.unshift({ date, itemIds, outfitId });
     recountWears();
-    return { ...db.wears[0], due: laundryDue(itemIds.map((id) => db.items.find((i) => i.id === id)).filter(Boolean), db.wears).map((i) => i.id) };
+    return { ...db.wears[0], due: laundryDue(itemIds.map((id) => db.items.find((i) => i.id === id)).filter(Boolean), db.wears, db.settings.washAfter).map((i) => i.id) };
+  }],
+  ['DELETE', /^\/api\/wears\/([\d-]+)$/, (_b, [date]) => {
+    db.wears = db.wears.filter((w) => w.date !== date);
+    recountWears();
+    return { ok: true };
   }],
   ['POST', /^\/api\/(login|logout)$/, () => ({ ok: true })],
 ];

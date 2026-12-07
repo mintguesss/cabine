@@ -176,7 +176,7 @@ export default {
   天氣位置: 'Weather location', 目前設定: 'Current', '{0}・體感 {1}°C': '{0} · feels like {1}°C', '還沒設定：穿搭推薦會用你手動調整的溫度。': 'Not set: outfit ideas use the temperature you set by hand.',
   '體感 {0}°C': 'Feels like {0}°C', '無法取得位置（需要 HTTPS 或允許定位）': "Couldn't get your location (needs HTTPS or location permission)", 使用目前位置: 'Use current location',
   '天氣來自 Open-Meteo（免費、免註冊），由你的瀏覽器直接查詢，只送出大約的座標。': 'Weather comes from Open-Meteo (free, no sign-up), queried by your browser with approximate coordinates only.',
-  每日穿搭通知: 'Daily outfit notification', 行事曆: 'Calendar', 外觀: 'Appearance', '現在是 http 連線，手機不能安裝成 App、也收不到通知。改用 HTTPS 網址打開就可以。': 'This is an http connection: phones cannot install the app or get notifications. Open the HTTPS address instead.', '改用 HTTPS 打開': 'Open over HTTPS', '現在是 http 連線，瀏覽器不讓安裝。用下面的 HTTPS 網址打開，這裡就會出現安裝按鈕（Android 的 Chrome 也可以從選單選「加到主畫面」→「安裝」）。': 'This is an http connection, so the browser will not install the app. Open the HTTPS address below and an install button appears here (on Android Chrome you can also use the menu: Add to home screen → Install).', 風格: 'Style', 精品: 'Boutique', 經典: 'Classic', 跟隨系統: 'System', 淺色: 'Light', 深色: 'Dark', 語言: 'Language',
+  每日穿搭通知: 'Daily outfit notification', 行事曆: 'Calendar', 外觀: 'Appearance', '{n} 次': '{n}×', 記錄穿搭時提醒送洗: 'Remind me when logging outfits', '上次洗完後穿到這個次數，記錄穿搭時，穿搭頁上方會出現「穿完記得洗」，按一下就標成待洗。鞋子、包包、配件不提醒。': 'After this many wears since the last wash, logging an outfit shows a "Wash after wearing" bar on the Outfits page; tap it to mark the items for laundry. Shoes, bags and accessories are skipped.', 復原: 'Undo', 已改回原本的紀錄: 'Restored the earlier record', 已取消今天的紀錄: "Removed today's record", 已刪除這天的紀錄: 'Deleted this day', 刪除這天的紀錄: 'Delete this day', '現在是 http 連線，手機不能安裝成 App、也收不到通知。改用 HTTPS 網址打開就可以。': 'This is an http connection: phones cannot install the app or get notifications. Open the HTTPS address instead.', '改用 HTTPS 打開': 'Open over HTTPS', '現在是 http 連線，瀏覽器不讓安裝。用下面的 HTTPS 網址打開，這裡就會出現安裝按鈕（Android 的 Chrome 也可以從選單選「加到主畫面」→「安裝」）。': 'This is an http connection, so the browser will not install the app. Open the HTTPS address below and an install button appears here (on Android Chrome you can also use the menu: Add to home screen → Install).', 風格: 'Style', 精品: 'Boutique', 經典: 'Classic', 跟隨系統: 'System', 淺色: 'Light', 深色: 'Dark', 語言: 'Language',
   帳號與資料: 'Account & data', 衣物: 'Items', 收藏穿搭: 'Saved outfits', '{0} 套': '{0}', 資料存放: 'Storage', '伺服器 data/ 資料夾（手機保留離線副本）': 'data/ folder on the server (your phone keeps an offline copy)',
   登入保護: 'Password', 已啟用: 'On', '未設定（只允許本機與區網）': 'Not set (local network only)', 登出: 'Log out',
   'AI 整理成商品圖': 'Product shots', '這台伺服器沒有安裝 AI 整理模型（FLUX.2 klein）。安裝方式見 README。衣物仍會用去背圖顯示。': "This server doesn't have the product-shot model (FLUX.2 klein). See the README to install it. Items still show as cut-outs.",
@@ -212,7 +212,7 @@ export default {
   // 伺服器回傳：錯誤
   '嘗試太多次，請稍後再試': 'Too many attempts. Try again later.', 密碼不正確: 'Wrong password', '從外部連線必須先在 .env 設定 APP_PASSWORD': 'Set APP_PASSWORD in .env to allow outside connections',
   請先登入: 'Please log in', 圖片格式不正確: 'Invalid image', 辨識失敗: 'Recognition failed', '暫存已過期，請重新辨識': 'This result expired. Analyze the photo again.',
-  找不到這件衣物: 'Item not found', 這台伺服器沒有安裝AI整理模型: "This server doesn't have the product-shot model", '這台伺服器沒有安裝 AI 整理模型': "This server doesn't have the product-shot model",
+  找不到這件衣物: 'Item not found', 這天沒有紀錄: 'No record on this day', 日期格式不對: 'Invalid date', 這台伺服器沒有安裝AI整理模型: "This server doesn't have the product-shot model", '這台伺服器沒有安裝 AI 整理模型': "This server doesn't have the product-shot model",
   穿搭至少要有一件衣物: 'An outfit needs at least one item', '試穿需要 AI 整理模型（FLUX.2 klein），安裝方式見 README': 'Try-on needs the FLUX.2 klein model; see the README',
   請先在設定上傳一張全身照: 'Upload a full-body photo in Settings first', '這套沒有可以試穿的衣物（內衣不提供試穿）': 'Nothing in this outfit can be tried on (underwear is excluded)',
   沒有選衣物: 'No items selected', 伺服器錯誤: 'Server error', 格式不正確: 'Invalid request', 至少要一天: 'At least one day',
@@ -363,4 +363,6 @@ export default {
   縮放: 'Zoom', 全身照: 'Full-body photo', 調整範圍: 'Adjust framing', 整張: 'Whole photo', 使用這個範圍: 'Use this framing',
   範圍已更新: 'Framing updated', 全身照已更新: 'Full-body photo updated',
   '拖曳移動、雙指或拉桿縮放。頭到腳都留在框裡、人站在中間，試穿效果最好。': 'Drag to move; pinch or use the slider to zoom. Keep head to toe inside the frame, centred, for the best try-on.',
+  紀錄: 'Log', 穿著紀錄: 'Wear log', '{n} 天': '{n} days', '（衣物已刪除）': '(item deleted)', '還沒有紀錄。按「今天穿這套」就會記在這裡。': 'Nothing logged yet. Tap "Wearing this today" and it shows up here.',
+  '刪除{d}的紀錄？': 'Delete the record for {d}?', 穿完記得洗: 'Wash after wearing', 不用: 'Dismiss',
 };
