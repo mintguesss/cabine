@@ -25,6 +25,8 @@ jobs:
           LOCAL_ENGINE=off PORT=3999 DATA_DIR=$RUNNER_TEMP/data node server.js &
           for i in $(seq 1 20); do curl -fs localhost:3999/api/status && break; sleep 1; done
           curl -fs localhost:3999/api/status | grep -q '"auth":"ok"'
+      - name: Browser tests (headless Chrome)
+        run: npm run test:e2e
       - uses: actions/setup-python@v7
         with:
           python-version: '3.11'

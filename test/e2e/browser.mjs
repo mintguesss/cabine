@@ -1,0 +1,205 @@
+// 瀏覽器端到端測試：用無頭 Chrome（DevTools Protocol，不用額外套件）實際操作介面。
+//   npm run test:e2e          （找不到 Chrome 時用 CHROME_PATH 指定）
+// 用 demo/ 的示範衣櫃開一台不載入模型的伺服器（LOCAL_ENGINE=off、FLATTEN=off），
+// 再打包一份線上試用版，兩邊都檢查。不會碰到你自己的 data/。
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cabine-e2e-'));
+const PORT = 3400 + Math.floor(Math.random() * 400);
+const DEMO_PORT = PORT + 1;
+const CDP_PORT = PORT + 2;
+const BASE = `http://localhost:${PORT}`;
+const procs = [];
+let failed = 0;
+
+function findChrome() {
+  const list = [process.env.CHROME_PATH,
+    'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
+  return list.find((p) => p && fs.existsSync(p));
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(fn, ms = 15000, what = '') {
+  const end = Date.now() + ms;
+  for (;;) {
+    try { const v = await fn(); if (v) return v; } catch { /* 再試 */ }
+    if (Date.now() > end) throw new Error('等太久：' + what);
+    await sleep(200);
+  }
+}
+
+// ---------- 準備：伺服器、試用版、Chrome ----------
+const data = path.join(tmp, 'data');
+fs.cpSync(path.join(root, 'demo'), data, { recursive: true });
+const server = spawn(process.execPath, ['server.js'], {
+  cwd: root, stdio: ['ignore', 'pipe', 'pipe'],
+  env: { ...process.env, DATA_DIR: data, PORT: String(PORT), LOCAL_ENGINE: 'off', FLATTEN: 'off', APP_PASSWORD: '', ANTHROPIC_API_KEY: '' },
+});
+let serverLog = '';
+server.stdout.on('data', (d) => (serverLog += d));
+server.stderr.on('data', (d) => (serverLog += d));
+procs.push(server);
+
+const dist = path.join(tmp, 'dist-demo');
+await new Promise((ok, bad) => spawn(process.execPath, ['scripts/build-demo.mjs', dist], { cwd: root, stdio: 'ignore' }).on('exit', (c) => (c ? bad(new Error('build-demo 失敗')) : ok())));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
+const demoServer = http.createServer((req, res) => {
+  const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const file = path.join(dist, p.endsWith('/') ? p + 'index.html' : p);
+  if (!file.startsWith(dist) || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+}).listen(DEMO_PORT);
+
+const chromePath = findChrome();
+if (!chromePath) { console.error('找不到 Chrome，用 CHROME_PATH 指定'); process.exit(2); }
+const chrome = spawn(chromePath, ['--headless=new', `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${path.join(tmp, 'chrome')}`,
+  '--no-first-run', '--no-default-browser-check', '--no-sandbox', '--window-size=420,900', 'about:blank'], { stdio: 'ignore' });
+procs.push(chrome);
+
+await waitFor(() => fetch(BASE + '/api/status').then((r) => r.ok), 30000, '伺服器啟動');
+const tabs = await waitFor(() => fetch(`http://127.0.0.1:${CDP_PORT}/json`).then((r) => r.json()), 20000, 'Chrome 啟動');
+const ws = new WebSocket(tabs.find((t) => t.type === 'page').webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+let seq = 0;
+const pending = new Map();
+const errors = [];
+ws.onmessage = (m) => {
+  const d = JSON.parse(m.data);
+  if (pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); }
+  if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
+  if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push(d.params.args.map((a) => a.value ?? a.description).join(' '));
+};
+const cdp = (method, params = {}) => new Promise((r) => { pending.set(++seq, r); ws.send(JSON.stringify({ id: seq, method, params })); });
+await cdp('Runtime.enable');
+await cdp('Page.enable');
+
+async function js(expr) {
+  const r = await cdp('Runtime.evaluate', { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true });
+  if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'JS 錯誤');
+  return r.result?.result?.value;
+}
+async function go(url) { await cdp('Page.navigate', { url }); await sleep(600); }
+const $count = (sel) => js(`return document.querySelectorAll(${JSON.stringify(sel)}).length`);
+
+async function step(name, fn) {
+  const before = errors.length;
+  try {
+    await fn();
+    if (errors.length > before) throw new Error('瀏覽器錯誤：' + errors.slice(before).join(' | '));
+    console.log('  ✓ ' + name);
+  } catch (e) {
+    failed++;
+    console.log('  ✗ ' + name + '\n      ' + e.message);
+  }
+}
+const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+const api = (p, method = 'GET', body, profile = '') => fetch(BASE + p, { method, headers: { 'content-type': 'application/json', 'x-profile': profile }, body: body && JSON.stringify(body) }).then((r) => r.json());
+
+// ---------- 伺服器版 ----------
+console.log('伺服器版');
+const items = await api('/api/items');
+
+await step('衣櫃顯示示範衣物', async () => {
+  await go(BASE + '/#/closet');
+  const n = await waitFor(() => $count('article.card'), 15000, '衣物卡片');
+  assert(n === items.length, `看到 ${n} 件，應該是 ${items.length} 件`);
+});
+
+await step('待洗：卡片有標記，推薦不會用到', async () => {
+  await api(`/api/items/${items[0].id}`, 'PATCH', { laundry: true });
+  await go(BASE + '/#/closet');
+  await cdp('Page.reload');
+  await waitFor(() => $count('.card-wash'), 10000, '待洗標記');
+  const r = await api('/api/outfits/suggest', 'POST', { temp: 22, count: 8 });
+  assert(!r.outfits.some((o) => o.itemIds.includes(items[0].id)), '待洗的衣服出現在推薦裡');
+  await api(`/api/items/${items[0].id}`, 'PATCH', { laundry: false });
+});
+
+await step('穿搭建議與分享圖', async () => {
+  await go(BASE + '/#/outfits');
+  await waitFor(() => $count('.look .look-canvas .piece img'), 15000, '穿搭卡');
+  const size = await js(`
+    const { lookImage } = await import('/js/share.js');
+    const el = document.querySelector('.look .look-canvas');
+    await Promise.all([...el.querySelectorAll('img')].map((i) => i.complete ? 0 : new Promise((r) => (i.onload = i.onerror = r))));
+    const blob = await lookImage(el, 'T恤 × 牛仔褲', ['全身中性色，好搭不出錯']);
+    return blob.size;`);
+  assert(size > 30000, `分享圖太小（${size} bytes），可能是空白的`);
+});
+
+await step('設定頁有備份與家人共用', async () => {
+  await go(BASE + '/#/settings');
+  const text = await waitFor(() => js('return document.body.innerText'), 10000);
+  for (const s of ['下載備份', '從備份還原', '家人共用', '新增家人']) assert(text.includes(s), `找不到「${s}」`);
+  const res = await fetch(BASE + '/api/backup');
+  assert(res.ok && res.headers.get('content-type') === 'application/gzip', '下載備份失敗');
+});
+
+await step('從其他 App 分享照片進來', async () => {
+  await go(BASE + '/#/closet');
+  const ok = await js(`
+    await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg'));
+    const fd = new FormData(); fd.append('photos', blob, 'a.jpg'); fd.append('text', '看看這件');
+    const res = await fetch('share', { method: 'POST', body: fd });
+    const cache = await caches.open('cabine-share');
+    // 會轉址到 #/add?shared=1（fetch 看不到 # 後面，這裡只檢查照片有收進快取）
+    return { status: res.status, photo: !!(await cache.match('share/0')), meta: !!(await cache.match('share/meta')) };`);
+  assert(ok.status === 200 && ok.photo && ok.meta, 'service worker 沒有收下分享的照片 ' + JSON.stringify(ok));
+  await go(BASE + '/#/add?shared=1');
+  await waitFor(() => js(`return (await (await caches.open('cabine-share')).keys()).length === 0`), 8000, '新增頁取出分享的照片');
+  assert(!(await js('return location.hash')).includes('shared'), '網址沒有清掉 shared=1');
+  errors.length = 0; // 沒有辨識引擎時新增頁會報錯，這裡只測分享流程
+});
+
+await step('家人共用：切換後是另一個人的衣櫃', async () => {
+  const p = await api('/api/profiles', 'POST', { name: '測試' });
+  await js(`localStorage.setItem('cabine-profile', ${JSON.stringify(p.id)})`);
+  await go(BASE + '/#/closet');
+  await cdp('Page.reload');
+  await waitFor(() => js(`return document.body.innerText.includes('衣櫃還是空的')`), 10000, '空衣櫃');
+  assert((await $count('article.card')) === 0, '新的人看到別人的衣服');
+  await js(`localStorage.removeItem('cabine-profile')`);
+  await cdp('Page.reload');
+  await waitFor(() => $count('article.card'), 10000, '切回第一個人');
+  assert(await js(`return !!document.querySelector('.closet-head .chip')`), '有兩個人時標題沒有切換鈕');
+  await api('/api/profiles/' + p.id, 'DELETE');
+});
+
+await step('備份還原', async () => {
+  const gz = Buffer.from(await (await fetch(BASE + '/api/backup')).arrayBuffer());
+  await fetch(BASE + `/api/items/${items[1].id}`, { method: 'DELETE' });
+  const r = await fetch(BASE + '/api/backup/restore?apply=1', { method: 'POST', headers: { 'content-type': 'application/gzip' }, body: gz }).then((x) => x.json());
+  assert(r.items === items.length, `還原後 ${r.items} 件`);
+  assert((await api('/api/items')).some((i) => i.id === items[1].id), '刪掉的衣物沒有回來');
+});
+
+// ---------- 線上試用版 ----------
+console.log('線上試用版');
+await step('試用版顯示示範衣櫃、推薦可以用', async () => {
+  await go(`http://localhost:${DEMO_PORT}/#/closet`);
+  await waitFor(() => $count('article.card'), 15000, '試用版衣物卡片');
+  await go(`http://localhost:${DEMO_PORT}/#/outfits`);
+  await waitFor(() => $count('.look .look-canvas .piece'), 15000, '試用版穿搭卡');
+});
+
+// ---------- 收尾 ----------
+ws.close();
+demoServer.close();
+for (const p of procs) p.kill();
+await sleep(500);
+try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* Windows 有時檔案還被占用 */ }
+if (failed) { console.log(`\n${failed} 項失敗\n--- 伺服器輸出 ---\n${serverLog.slice(-3000)}`); process.exit(1); }
+console.log('\n全部通過');
+process.exit(0);

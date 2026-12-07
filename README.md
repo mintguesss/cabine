@@ -12,13 +12,17 @@
 
 ## Features
 
-- **Add clothes from any photo**: camera, gallery (many at once) or a shop link. One photo with five garments becomes five items, even when you're wearing them. A pile on the bed or a stuffed suitcase gets split piece by piece. Missed something? Draw a box around it.
+- **Add clothes from any photo**: camera, gallery (many at once), a shop link, or *Share → Cabine* from your phone's gallery or a shopping app (Android, once installed). One photo with five garments becomes five items, even when you're wearing them. A pile on the bed or a stuffed suitcase gets split piece by piece. Missed something? Draw a box around it.
 - **Clean product shots**: wrinkled, folded, hung on a chair? FLUX.2 [klein] 4B redraws each item as a flat, front-facing catalog photo (~7 s each, runs in the background). The original photo and the cut-out are kept, so you can switch back.
 - **Virtual try-on**: upload one full-body photo of yourself, then tap *Try on* on any outfit or single item (~10–20 s). Face, hair, pose and background stay; only the clothes change.
-- **Outfit ideas from your own closet**: picks by local weather (Open-Meteo, no sign-up), occasion and style, with the reasons spelled out. Pin a piece you want to wear, shuffle, save favorites, log what you wore. Thumbs up / down and what you actually wear teach it your taste.
+- **Outfit ideas from your own closet**: picks by local weather (Open-Meteo, no sign-up), occasion and style, with the reasons spelled out. On days with a big morning-to-evening temperature swing it adds a light layer you can take off. Pin a piece you want to wear, shuffle, save favorites, log what you wore. Thumbs up / down and what you actually wear teach it your taste.
 - **Calendar-aware**: paste a private iCal (.ics) link and today's events pick the occasion ("client meeting" → work, "wedding" → formal).
 - **Packing list**: pick a city, dates and occasion; Cabine reads the forecast for each day and plans outfits that reuse as few pieces as possible, plus a checklist (umbrella, socks, sunscreen…).
 - **Daily outfit notification**: a push message each morning with the weather and today's outfit.
+- **Laundry**: mark a piece as *in the wash* and it's left out of suggestions and packing lists until it's back.
+- **Share an outfit**: one tap turns an outfit into an image for your phone's share sheet (or a download on desktop).
+- **Family**: everyone in the house gets their own closet, suggestions, wear history, try-on photo and calendar on the same server.
+- **Backup**: download the whole wardrobe (items, photos, outfits, history) as one file and restore it on a new machine.
 - **Closet check-up**: utilization, cost per wear (add a price), pieces you haven't worn in months, and an archive for things to sell or donate.
 - **Duplicate warning**: adding something very similar to what you already own (same type, close color) gets a "same piece?" prompt, which also works for shop links before you buy.
 - **Journal**: outfit calendar, most-worn and long-forgotten pieces, and what your wardrobe is missing.
@@ -26,7 +30,7 @@
 - **English and Traditional Chinese** UI (Settings → Language).
 - **PWA**: add it to your phone's home screen; the closet stays browsable offline.
 
-<p align="center"><img src="docs/images/demo.gif" width="300" alt="Closet, outfit ideas, try-on, packing list and closet check-up"></p>
+<p align="center"><img src="docs/images/demo.gif" width="300" alt="Closet, outfit ideas, sharing, try-on, packing list, closet check-up and family settings"></p>
 
 ![Closet, outfit suggestions and try-on screens](docs/images/screens.jpg)
 
