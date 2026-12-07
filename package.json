@@ -1,6 +1,6 @@
 {
   "name": "cabine",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Local-first AI wardrobe: snap your clothes, get clean product shots, outfit ideas and virtual try-on, all on your own GPU",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
