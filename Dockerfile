@@ -1,7 +1,7 @@
 # Cabine in Docker: wardrobe, recognition and outfit suggestions (CPU).
 # Product shots and try-on (FLUX.2 klein) need a GPU and Python; install them natively (see README).
 #   docker compose up -d        then open http://localhost:3187
-FROM node:24-slim
+FROM node:26-slim
 
 WORKDIR /app
 ENV NODE_ENV=production \
