@@ -2,7 +2,7 @@
 import { h, icon, sheet, toast, tempUrl, imgUrl } from '../ui.js';
 import { similarItems } from '../insights.js';
 import { t as tr } from '../i18n.js';
-import { api, analyze, fileToDataUrl, DEMO } from '../api.js';
+import { api, analyze, fileToDataUrl, DEMO, takeInbox } from '../api.js';
 import { state, upsertItem } from '../state.js';
 import { attrEditor, attrTags } from '../editor.js';
 
@@ -79,6 +79,16 @@ export function renderAdd(root) {
       tip('3', '背景單純', '床單、地板都可以，越單純去背越乾淨。'),
     ),
   );
+  // iPhone 捷徑傳來的照片（docs/ios-shortcut.md）
+  if (!DEMO) api.inbox().then((names) => {
+    if (!names.length || session || !root.isConnected) return;
+    const banner = h('button.btn.btn-accent.btn-block', { style: { margin: '4px 0 14px' }, onclick: async () => {
+      banner.disabled = true;
+      try { const files = await takeInbox(); if (files.length) { queue = files; nextPhoto(root); } else banner.remove(); }
+      catch (e) { toast(e.message, { error: true }); banner.disabled = false; }
+    } }, icon('images', 'i-sm'), `從捷徑收到 ${names.length} 張照片，點這裡開始辨識`);
+    root.querySelector('.page-head')?.after(banner);
+  }).catch(() => {});
 }
 
 const tip = (n, title, body) => h('div.tip', h('span.tip-num', n), h('div', h('b', title), body));

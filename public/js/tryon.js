@@ -16,7 +16,8 @@ export function pickBodyPhoto() {
       input.remove();
       if (!f) return resolve(null);
       try {
-        const r = await api.setBodyPhoto(await fileToDataUrl(f, 1600));
+        // 解析度留高一點：人在照片裡常常只佔一小塊，試穿時會裁出來放大，原圖越大細節越清楚
+        const r = await api.setBodyPhoto(await fileToDataUrl(f, 3200));
         if (state.status?.tryon) state.status.tryon.photo = r.photo;
         toast('全身照已更新');
         resolve(r.photo);
@@ -83,7 +84,7 @@ export function openTryOn(itemIds, title = '') {
       stage.replaceChildren(h('div.tryon-loading',
         photoOf() && h('img', { src: photoOf(), alt: '' }),
         h('div.tryon-loading-label', icon('loader-circle', 'i-sm spin'), label)));
-      actions.replaceChildren(h('p.note', { style: { margin: 0 } }, '約 10～20 秒；第一次用還要多等模型載入。'));
+      actions.replaceChildren(h('p.note', { style: { margin: 0 } }, state.status?.tryon?.candidates > 1 ? '精選模式畫 3 張挑 1，約 30～60 秒；第一次用還要多等模型載入。' : '約 10～20 秒；第一次用還要多等模型載入。'));
       try {
         const r = await api.tryOn(itemIds, seed);
         clearInterval(timer);

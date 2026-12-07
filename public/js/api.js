@@ -65,6 +65,8 @@ export const api = {
   prepareTryOn: (outfits) => req('POST', '/api/tryon/prepare', { outfits }),
   feedback: (itemIds, v) => req('POST', '/api/outfits/feedback', { itemIds, v }),
   trip: (body) => req('POST', '/api/trip', body),
+  inbox: () => req('GET', '/api/inbox'),
+  week: (days) => req('POST', '/api/week', { days, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
   today: () => req('GET', `/api/today?tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`),
   pushKey: () => req('GET', '/api/push/key'),
   pushSubscribe: (b) => req('POST', '/api/push/subscribe', b),
@@ -74,6 +76,19 @@ export const api = {
   renameProfile: (id, name) => req('PATCH', `/api/profiles/${id || 'me'}`, { name }),
   deleteProfile: (id) => req('DELETE', `/api/profiles/${id}`),
 };
+
+/** iPhone 捷徑傳到收件匣的照片：取出來（取完就刪掉） */
+export async function takeInbox() {
+  if (DEMO) return [];
+  const names = await req('GET', '/api/inbox').catch(() => []);
+  const files = [];
+  for (const n of names) {
+    const r = await fetch('/api/inbox/' + encodeURIComponent(n), { headers: { 'x-profile': profile() }, credentials: 'same-origin' });
+    if (r.ok) files.push(new File([await r.blob()], n, { type: 'image/jpeg' }));
+    await req('DELETE', '/api/inbox/' + encodeURIComponent(n)).catch(() => {});
+  }
+  return files;
+}
 
 /** 從備份檔還原：apply=false 只回報裡面有什麼，apply=true 才取代目前的衣櫃 */
 export async function restoreBackup(file, apply) {

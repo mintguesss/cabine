@@ -1,6 +1,6 @@
 // 線上試用版（GitHub Pages）的「伺服器」：示範衣櫃存在這個瀏覽器的 localStorage，推薦在瀏覽器裡算。
 // 只有 scripts/build-demo.mjs 打包出來的網站會載入（index.html 設了 window.CABINE_DEMO）。
-import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip } from './demo-lib/outfits.js';
+import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip, planWeek, laundryDue } from './demo-lib/outfits.js';
 import { t } from './i18n.js';
 
 const KEY = 'cabine-demo-v1';
@@ -58,6 +58,7 @@ const routes = [
   ['PATCH', /^\/api\/items\/(\w+)$/, (b, [itemId]) => {
     const it = db.items.find((i) => i.id === itemId);
     if (!it) throw new DemoError(t('找不到這件衣物'), 404);
+    if ('laundry' in b && it.laundry && !b.laundry) it.washedAt = new Date().toISOString().slice(0, 10);
     for (const k of EDITABLE) if (k in b) it[k] = b[k];
     it.updatedAt = new Date().toISOString();
     return it;
@@ -70,8 +71,8 @@ const routes = [
     return { ok: true };
   }],
   ['POST', /^\/api\/outfits\/suggest$/, (b) => {
-    const { temp = null, occasion = '日常', styles = [], anchorId = null, count = 4, seed = 0, rain = false, snow = false, range = null } = b;
-    const outfits = suggestOutfits(db.items, { temp: temp == null ? null : Number(temp), occasion, styles, anchorId, seed: Number(seed) || 0, count: Math.min(8, count), rain: !!rain, snow: !!snow, range, prefs: prefs() });
+    const { temp = null, occasion = '日常', styles = [], anchorId = null, count = 4, seed = 0, rain = false, snow = false, range = null, avoid = [] } = b;
+    const outfits = suggestOutfits(db.items, { temp: temp == null ? null : Number(temp), occasion, styles, anchorId, seed: Number(seed) || 0, count: Math.min(8, count), rain: !!rain, snow: !!snow, range, avoid: Array.isArray(avoid) ? avoid.slice(-24) : [], prefs: prefs() });
     return { outfits, gaps: wardrobeGaps(db.items) };
   }],
   ['POST', /^\/api\/outfits\/feedback$/, ({ itemIds, v }) => {
@@ -93,13 +94,14 @@ const routes = [
     return rec;
   }],
   ['DELETE', /^\/api\/outfits\/(\w+)$/, (_b, [oid]) => { db.outfits = db.outfits.filter((o) => o.id !== oid); return { ok: true }; }],
+  ['POST', /^\/api\/week$/, ({ days = [] }) => planWeek(db.items, { days: days.slice(0, 14).map((d) => ({ ...d, occasion: '日常', events: [] })), prefs: prefs() })],
   ['GET', /^\/api\/wears$/, () => db.wears],
   ['POST', /^\/api\/wears$/, ({ itemIds, date = new Date().toISOString().slice(0, 10), outfitId = null }) => {
     if (!itemIds?.length) throw new DemoError(t('沒有選衣物'));
     db.wears = db.wears.filter((w) => w.date !== date);
     db.wears.unshift({ date, itemIds, outfitId });
     recountWears();
-    return db.wears[0];
+    return { ...db.wears[0], due: laundryDue(itemIds.map((id) => db.items.find((i) => i.id === id)).filter(Boolean), db.wears).map((i) => i.id) };
   }],
   ['POST', /^\/api\/(login|logout)$/, () => ({ ok: true })],
 ];

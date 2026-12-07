@@ -1,7 +1,7 @@
 // 穿搭推薦、旅行打包、偏好學習的規則測試（不需要模型，幾毫秒跑完）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suggestOutfits, planTrip, buildPrefs, wardrobeGaps, swingOf } from '../lib/outfits.js';
+import { suggestOutfits, planTrip, buildPrefs, wardrobeGaps, swingOf, laundryDue, planWeek } from '../lib/outfits.js';
 
 const item = (id, category, subcategory, color, extra = {}) => ({
   id, category, subcategory, name: color + subcategory, colors: [{ name: color }], pattern: '素色',
@@ -104,4 +104,31 @@ test('待洗的衣服不會被推薦', () => {
   const wash = closet.map((i) => (i.id === 'b1' ? { ...i, laundry: true } : i));
   const r = suggestOutfits(wash, { temp: 20, count: 4 });
   assert.ok(r.length && r.every((o) => !o.itemIds.includes('b1')));
+});
+
+test('同一批不重複同一件上衣；換一批不給一模一樣的組合', () => {
+  const first = suggestOutfits(closet, { temp: 20, count: 3 });
+  const tops = first.map((o) => o.itemIds.find((id) => id.startsWith('t')));
+  assert.equal(new Set(tops).size, tops.length, tops.join(','));
+  const key = (o) => o.itemIds.filter((id) => !id.startsWith('g')).sort().join(',');
+  const next = suggestOutfits(closet, { temp: 20, count: 3, seed: 1, avoid: first.map((o) => o.itemIds) });
+  assert.ok(next.length > 0);
+  for (const o of next) assert.ok(!first.some((f) => key(f) === key(o)), '換一批又給了一樣的');
+});
+
+test('穿到次數就提醒送洗，洗好後重新算', () => {
+  const wears = [{ date: '2026-12-01', itemIds: ['t1', 'b1', 's1'] }, { date: '2026-12-03', itemIds: ['t1', 'b1', 's1'] }];
+  const due = laundryDue(closet, wears).map((i) => i.id);
+  assert.deepEqual(due, ['t1']); // T 恤 2 次到了；牛仔褲要 5 次；鞋子不提醒
+  const washed = closet.map((i) => (i.id === 't1' ? { ...i, washedAt: '2026-12-02' } : i));
+  assert.deepEqual(laundryDue(washed, wears).map((i) => i.id), []);
+});
+
+test('一週穿搭：每天一套，連續兩天不穿同一件上衣，行程決定場合', () => {
+  const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10'].map((date) => ({ date, temp: 18, occasion: '日常' }));
+  const r = planWeek(closet, { days });
+  assert.equal(r.days.length, 4);
+  const top = (d) => d.itemIds.find((id) => id.startsWith('t'));
+  for (let k = 1; k < 4; k++) assert.notEqual(top(r.days[k]), top(r.days[k - 1]), `第 ${k + 1} 天和前一天同一件上衣`);
+  assert.ok(r.days.every((d) => d.itemIds.length >= 2));
 });

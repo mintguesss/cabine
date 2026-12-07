@@ -138,6 +138,17 @@ await step('穿搭建議與分享圖', async () => {
   assert(size > 30000, `分享圖太小（${size} bytes），可能是空白的`);
 });
 
+await step('一週穿搭排出 7 天', async () => {
+  // 用台北的座標抓真的天氣預報（Open-Meteo，不用金鑰）
+  await js(`localStorage.setItem('closet-weather', JSON.stringify({ lat: 25.03, lon: 121.56, place: '台北', temp: 22, hi: 25, lo: 18, code: 1, at: Date.now() }))`);
+  await go(BASE + '/#/outfits');
+  await cdp('Page.reload');
+  await waitFor(() => $count('.tabs-inline button'), 10000, '分頁');
+  await js(`[...document.querySelectorAll('.tabs-inline button')].find((b) => b.textContent.includes('一週')).click(); return 1`);
+  const n = await waitFor(() => $count('.trip-day'), 20000, '一週的卡片');
+  assert(n === 7, `排了 ${n} 天`);
+});
+
 await step('設定頁有備份與家人共用', async () => {
   await go(BASE + '/#/settings');
   const text = await waitFor(() => js('return document.body.innerText'), 10000);
@@ -164,6 +175,19 @@ await step('從其他 App 分享照片進來', async () => {
   await waitFor(() => js(`return (await (await caches.open('cabine-share')).keys()).length === 0`), 8000, '新增頁取出分享的照片');
   assert(!(await js('return location.hash')).includes('shared'), '網址沒有清掉 shared=1');
   errors.length = 0; // 沒有辨識引擎時新增頁會報錯，這裡只測分享流程
+});
+
+await step('iPhone 捷徑：收件匣的照片在新增頁取出', async () => {
+  const sharp = (await import('sharp')).default;
+  const jpg = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#888' } }).jpeg().toBuffer();
+  const r = await fetch(BASE + '/api/inbox', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: jpg }).then((x) => x.json());
+  assert(r.ok && r.waiting === 1, '上傳到收件匣失敗 ' + JSON.stringify(r));
+  await go(BASE + '/#/add');
+  await cdp('Page.reload'); // 清掉上一步留下的新增流程
+  await waitFor(() => js(`return document.body.innerText.includes('從捷徑收到 1 張照片')`), 8000, '收件匣按鈕');
+  await js(`[...document.querySelectorAll('button')].find((b) => b.textContent.includes('從捷徑收到')).click(); return 1`);
+  await waitFor(async () => (await api('/api/inbox')).length === 0, 8000, '收件匣清空');
+  errors.length = 0; // 沒有辨識引擎時新增頁會報錯，這裡只測收件匣
 });
 
 await step('家人共用：切換後是另一個人的衣櫃', async () => {

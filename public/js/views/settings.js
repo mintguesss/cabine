@@ -66,6 +66,13 @@ export function renderSettings(root, refreshStatus) {
 
     st?.tryon?.available && h('h2.section-title', '虛擬試穿'),
     st?.tryon?.available && bodyPhotoPanel(() => renderSettings(root, refreshStatus)),
+    st?.tryon?.available && h('div.panel', { style: { marginTop: '14px' } },
+      h('div.field-label', '試穿品質'),
+      h('div.seg', [[1, '快速'], [3, '精選']].map(([n, l]) => h('button', { 'aria-pressed': String((st.tryon.candidates || 1) === n), onclick: async () => {
+        try { await api.settings({ tryonCandidates: n }); await refreshStatus(); renderSettings(root, refreshStatus); } catch (e) { toast(e.message, { error: true }); }
+      } }, l))),
+      h('p.note', '精選會用不同的隨機種子畫 3 張，自動挑和衣服最像的一張，比較不會畫錯，但要等大約 3 倍的時間。'),
+    ),
 
     h('h2.section-title', '天氣位置'),
     h('div.panel',
@@ -96,8 +103,24 @@ export function renderSettings(root, refreshStatus) {
     h('h2.section-title', '語言', ' · Language'),
     h('div.seg', LANGS.map(([k, l]) => h('button', { 'aria-pressed': String(lang === k), onclick: () => { if (k !== lang) setLang(k); } }, l))),
 
+    h('h2.section-title', '洗衣'),
+    h('div.panel',
+      h('div.kv', h('span', '穿幾次提醒送洗'), h('span', h('button.chip.chip-sm', { 'aria-pressed': String(st?.laundryRemind !== false), onclick: async () => {
+        try { await api.settings({ laundryRemind: st?.laundryRemind === false }); await refreshStatus(); renderSettings(root, refreshStatus); } catch (e) { toast(e.message, { error: true }); }
+      } }, st?.laundryRemind === false ? '關' : '開'))),
+      h('p.note', '記錄今天的穿搭時，上衣穿 2 次、褲子 3 次（牛仔褲 5 次）、外套 8 次會問要不要標成待洗。洗好後在衣物頁把待洗關掉，次數就重新算。'),
+    ),
+
     !demo && st?.profiles && h('h2.section-title', '家人共用'),
     !demo && st?.profiles && profilesPanel(st, root, refreshStatus),
+
+    !demo && h('h2.section-title', 'iPhone 捷徑'),
+    !demo && h('div.panel',
+      h('div.kv', h('span', '網址'), h('span', { style: { wordBreak: 'break-all', userSelect: 'all' } }, location.origin + '/api/inbox')),
+      st?.profile && h('div.kv', h('span', '個人代碼（x-profile）'), h('span', { style: { userSelect: 'all' } }, st.profile)),
+      h('p.note', 'iPhone 不能直接「分享」到網頁 App：做一個捷徑把照片傳到這個網址，再打開「新增」就會看到。'),
+      h('a.btn.btn-ghost.btn-block.btn-sm', { href: 'https://github.com/mintguesss/cabine/blob/main/docs/ios-shortcut.md', target: '_blank', rel: 'noopener', style: { marginTop: '10px' } }, icon('link', 'i-sm'), '捷徑設定步驟'),
+    ),
 
     h('h2.section-title', '帳號與資料'),
     h('div.panel',

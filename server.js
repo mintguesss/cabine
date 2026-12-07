@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { normalizeImage } from './lib/image.js';
 import { analyzePhoto, analyzeRegion, getTemp, dropTemp, localStatus, reprocessItem } from './lib/pipeline.js';
 import { fetchProduct, LinkError, isPrivateIp } from './lib/product.js';
-import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip } from './lib/outfits.js';
+import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip, planWeek, laundryDue } from './lib/outfits.js';
+import { fetchEvents, occasionForDay } from './lib/calendar.js';
 import * as store from './lib/store.js';
 import * as backup from './lib/backup.js';
 import { claudeAvailable, usageSummary, AIError } from './lib/claude.js';
@@ -49,23 +50,29 @@ const fromOutside = (req) => {
 
 function authState(req) {
   if (!PASSWORD) return fromOutside(req) ? 'blocked' : 'ok';
+  // iPhone 捷徑沒有 cookie：用 Authorization: Bearer <APP_PASSWORD>（猜錯 5 次鎖 5 分鐘，和登入一樣）
+  const bearer = /^Bearer (.+)$/.exec(req.get('authorization') || '')?.[1];
+  if (bearer) return passwordOk(req, bearer) ? 'ok' : 'login';
   const t = cookieOf(req).closet_auth;
   return t && t.length === TOKEN.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(TOKEN)) ? 'ok' : 'login';
 }
 
 const fails = new Map();
+const locked = (req) => (fails.get(req.ip)?.until || 0) > Date.now();
+/** 比對密碼；錯的話記一次，5 次鎖 5 分鐘 */
+function passwordOk(req, pw) {
+  if (locked(req)) return false;
+  const ok = !!PASSWORD && typeof pw === 'string' &&
+    crypto.timingSafeEqual(crypto.createHash('sha256').update(pw).digest(), crypto.createHash('sha256').update(PASSWORD).digest());
+  if (ok) { fails.delete(req.ip); return true; }
+  const f = fails.get(req.ip) || { n: 0, until: 0 };
+  f.n++; if (f.n >= 5) { f.until = Date.now() + 5 * 60 * 1000; f.n = 0; }
+  fails.set(req.ip, f);
+  return false;
+}
 app.post('/api/login', (req, res) => {
-  const ip = req.ip;
-  const f = fails.get(ip) || { n: 0, until: 0 };
-  if (f.until > Date.now()) return res.status(429).json({ error: '嘗試太多次，請稍後再試' });
-  const ok = PASSWORD && typeof req.body?.password === 'string' &&
-    crypto.timingSafeEqual(crypto.createHash('sha256').update(req.body.password).digest(), crypto.createHash('sha256').update(PASSWORD).digest());
-  if (!ok) {
-    f.n++; if (f.n >= 5) { f.until = Date.now() + 5 * 60 * 1000; f.n = 0; }
-    fails.set(ip, f);
-    return res.status(401).json({ error: '密碼不正確' });
-  }
-  fails.delete(ip);
+  if (locked(req)) return res.status(429).json({ error: '嘗試太多次，請稍後再試' });
+  if (!passwordOk(req, req.body?.password)) return res.status(401).json({ error: '密碼不正確' });
   const secure = req.secure ? '; Secure' : '';
   res.setHeader('Set-Cookie', `closet_auth=${TOKEN}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${60 * 60 * 24 * 180}${secure}`);
   res.json({ ok: true });
@@ -114,9 +121,10 @@ app.get('/api/status', async (req, res) => {
     },
     engine: settings.engine && (settings.engine === 'claude' ? claude : loc.available) ? settings.engine : (loc.available ? 'local' : claude ? 'claude' : null),
     flatten: { ...flatten.queueInfo(), auto: settings.autoFlatten !== false },
-    tryon: { available: flatten.flattenAvailable(), photo: settings.bodyPhoto ? '/images/' + settings.bodyPhoto : null },
+    tryon: { available: flatten.flattenAvailable(), photo: settings.bodyPhoto ? '/images/' + settings.bodyPhoto : null, candidates: settings.tryonCandidates || 1 },
     season: seasonOf(),
     calendar: settings.calendarUrl || '',
+    laundryRemind: settings.laundryRemind !== false,
     profiles: store.listProfiles(),
     profile: store.currentProfile(),
     taxonomy: {
@@ -131,6 +139,8 @@ app.patch('/api/settings', async (req, res) => {
   if (['local', 'claude'].includes(req.body?.engine)) patch.engine = req.body.engine;
   if (req.body?.city !== undefined) patch.city = req.body.city;
   if (typeof req.body?.autoFlatten === 'boolean') patch.autoFlatten = req.body.autoFlatten;
+  if ([1, 3].includes(req.body?.tryonCandidates)) patch.tryonCandidates = req.body.tryonCandidates;
+  if (typeof req.body?.laundryRemind === 'boolean') patch.laundryRemind = req.body.laundryRemind;
   if (req.body?.calendarUrl !== undefined) {
     const u = String(req.body.calendarUrl || '').trim();
     if (u && !/^(https?|webcal):\/\//i.test(u)) return res.status(400).json({ error: t('行事曆網址要是 https:// 或 webcal:// 開頭的 iCal 網址') });
@@ -319,11 +329,13 @@ app.delete('/api/items/:id', async (req, res) => {
 });
 
 // ---------- 穿搭 ----------
+/** 「換一批」帶來的已給過組合：最多 24 組、每組最多 12 件 */
+const cleanAvoid = (a) => (Array.isArray(a) ? a.slice(-24).filter(Array.isArray).map((ids) => ids.slice(0, 12).map(String)) : []);
 app.post('/api/outfits/suggest', (req, res) => {
-  const { temp = null, occasion = '日常', styles = [], anchorId = null, count = 4, seed = 0, rain = false, snow = false, range = null } = req.body || {};
+  const { temp = null, occasion = '日常', styles = [], anchorId = null, count = 4, seed = 0, rain = false, snow = false, range = null, avoid = [] } = req.body || {};
   const items = store.listItems();
   const prefs = buildPrefs(store.listFeedback(), store.listWears());
-  const outfits = suggestOutfits(items, { temp: temp == null ? null : Number(temp), occasion, styles, anchorId, seed: Number(seed) || 0, count: Math.min(8, count), rain: !!rain, snow: !!snow, range, prefs });
+  const outfits = suggestOutfits(items, { temp: temp == null ? null : Number(temp), occasion, styles, anchorId, seed: Number(seed) || 0, count: Math.min(8, count), rain: !!rain, snow: !!snow, range, avoid: cleanAvoid(avoid), prefs });
   res.json({ outfits, gaps: wardrobeGaps(items) });
 });
 
@@ -344,6 +356,22 @@ app.post('/api/trip', (req, res) => {
   res.json(planTrip(store.listItems(), { days, occasion: req.body?.occasion || '旅行', prefs }));
 });
 
+// 一週穿搭：前端帶每天的天氣，伺服器補上行事曆的場合
+app.post('/api/week', async (req, res) => {
+  const tz = String(req.body?.tz || '') || undefined;
+  const cal = store.getSettings().calendarUrl;
+  const days = await Promise.all((Array.isArray(req.body?.days) ? req.body.days : []).slice(0, 14).map(async (d) => {
+    const date = String(d.date || '').slice(0, 10);
+    const events = cal && date ? await fetchEvents(cal, date, tz).catch(() => null) : null;
+    return {
+      date, temp: d.temp == null ? null : Number(d.temp), range: Array.isArray(d.range) ? d.range : null,
+      rain: !!d.rain, snow: !!d.snow, code: d.code ?? null, hi: d.hi ?? null, lo: d.lo ?? null,
+      occasion: (events && occasionForDay(events)) || '日常', events: (events || []).slice(0, 3).map((e) => e.title),
+    };
+  }));
+  res.json(planWeek(store.listItems(), { days, prefs: buildPrefs(store.listFeedback(), store.listWears()) }));
+});
+
 app.get('/api/outfits', (_req, res) => res.json(store.listOutfits()));
 app.post('/api/outfits', async (req, res) => {
   const { itemIds, name, note, occasion } = req.body || {};
@@ -356,7 +384,7 @@ app.delete('/api/outfits/:id', async (req, res) => { await store.deleteOutfit(re
 // 全身照只存在這台伺服器的 data/images/，不會送到任何外部服務
 app.post('/api/me/photo', async (req, res) => {
   const buf = await sharp(decodeDataUrl(req.body?.image)).rotate()
-    .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toBuffer();
+    .resize(3200, 3200, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toBuffer();
   const name = await store.setBodyPhoto(buf);
   res.json({ photo: '/images/' + name });
 });
@@ -370,13 +398,14 @@ app.post('/api/tryon', async (req, res) => {
   const use = flatten.tryOnItems(items);
   if (!use.length) return res.status(400).json({ error: '這套沒有可以試穿的衣物（內衣不提供試穿）' });
   const seed = Number(req.body?.seed) || 0;
+  const candidates = store.getSettings().tryonCandidates || 1;
   // 同一張照片＋同樣的衣服圖＋同一個種子 → 結果一樣，直接用存好的
-  const key = crypto.createHash('sha1').update(JSON.stringify([photo, use.map((i) => i.images.flat || i.images.cutout), seed, 3])).digest('hex').slice(0, 20);
+  const key = crypto.createHash('sha1').update(JSON.stringify([photo, use.map((i) => i.images.flat || i.images.cutout), seed, 3, candidates])).digest('hex').slice(0, 20);
   const name = `tryon-${key}.jpg`;
   const file = path.join(store.IMAGE_DIR, name);
   if (!fs.existsSync(file)) {
     const t = Date.now();
-    const out = await serial(() => flatten.tryOn(fs.readFileSync(path.join(store.IMAGE_DIR, photo)), use, { seed }));
+    const out = await serial(() => flatten.tryOn(fs.readFileSync(path.join(store.IMAGE_DIR, photo)), use, { seed, candidates }));
     await fs.promises.writeFile(file, out);
     console.log(`試穿完成：${use.map((i) => i.name).join('＋')}（${((Date.now() - t) / 1000).toFixed(1)} 秒）`);
   }
@@ -389,6 +418,36 @@ app.post('/api/tryon/prepare', (req, res) => {
   const lists = (Array.isArray(req.body?.outfits) ? req.body.outfits : []).slice(0, 8)
     .map((ids) => (Array.isArray(ids) ? ids : []).map(store.getItem).filter(Boolean));
   flatten.prepareTryOn(lists).catch((e) => console.warn('試穿預先載入失敗：', e.message));
+  res.json({ ok: true });
+});
+
+// ---------- 收件匣：iPhone 捷徑上傳的照片，打開新增頁時取出來辨識 ----------
+// iOS 的 PWA 收不到「分享」，所以由捷徑把照片 POST 到這裡（見 docs/ios-shortcut.md）
+const INBOX = path.join(store.DATA_DIR, 'inbox');
+const inboxOwner = (req) => { const p = String(req.get('x-profile') || ''); return store.profileExists(p) && p ? p : 'me'; };
+const inboxList = (owner) => (fs.existsSync(INBOX) ? fs.readdirSync(INBOX) : []).filter((f) => f.startsWith(owner + '-') && f.endsWith('.jpg')).sort();
+app.post('/api/inbox', express.raw({ type: () => true, limit: '40mb' }), async (req, res) => {
+  if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: '沒有收到照片' });
+  let jpg;
+  try {
+    jpg = await sharp(req.body).rotate().resize(2400, 2400, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer();
+  } catch { return res.status(400).json({ error: '看不懂這個檔案：捷徑裡請先「轉換影像」成 JPEG' }); }
+  fs.mkdirSync(INBOX, { recursive: true });
+  const owner = inboxOwner(req);
+  const list = inboxList(owner);
+  if (list.length >= 30) return res.status(429).json({ error: '收件匣已經有 30 張還沒處理，先打開 Cabine 處理完再傳' });
+  await fs.promises.writeFile(path.join(INBOX, `${owner}-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}.jpg`), jpg);
+  res.json({ ok: true, waiting: list.length + 1 });
+});
+app.get('/api/inbox', (req, res) => res.json(inboxList(inboxOwner(req))));
+app.get('/api/inbox/:name', (req, res) => {
+  const name = req.params.name;
+  if (!inboxList(inboxOwner(req)).includes(name)) return res.status(404).json({ error: '找不到' });
+  res.sendFile(path.join(INBOX, name));
+});
+app.delete('/api/inbox/:name', async (req, res) => {
+  const name = req.params.name;
+  if (inboxList(inboxOwner(req)).includes(name)) await fs.promises.unlink(path.join(INBOX, name)).catch(() => {});
   res.json({ ok: true });
 });
 
@@ -416,7 +475,10 @@ app.get('/api/wears', (_req, res) => res.json(store.listWears()));
 app.post('/api/wears', async (req, res) => {
   const { itemIds, date, outfitId } = req.body || {};
   if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: '沒有選衣物' });
-  res.json(await store.logWear({ itemIds, date, outfitId }));
+  const wear = await store.logWear({ itemIds, date, outfitId });
+  // 穿到該洗的次數了：回傳給前端問要不要標成待洗
+  const due = store.getSettings().laundryRemind === false ? [] : laundryDue(itemIds.map(store.getItem).filter(Boolean), store.listWears()).map((i) => i.id);
+  res.json({ ...wear, due });
 });
 
 app.use((err, _req, res, _next) => {
@@ -428,7 +490,12 @@ app.listen(PORT, () => {
   console.log(`衣櫃 AI：http://localhost:${PORT}`);
   if (!PASSWORD) console.log('（沒有設定 APP_PASSWORD：只允許本機、區網與 Tailscale 直接連線，經由 Cloudflare Tunnel 或公網的連線會被拒絕）');
   notify.startScheduler();
-  if (LOCAL_ENABLED) {
-    import('./lib/local/models.js').then((m) => m.warmup(console.log)).catch((e) => console.error('本機模型載入失敗：', e.message));
-  }
+  backup.startAutoBackup();
+  const warm = LOCAL_ENABLED
+    ? import('./lib/local/models.js').then((m) => m.warmup(console.log)).catch((e) => console.error('本機模型載入失敗：', e.message))
+    : Promise.resolve();
+  // 有人上傳過全身照：辨識模型載好後接著把試穿模型也載進來，第一次按試穿就不用多等
+  warm.then(() => {
+    if (flatten.flattenAvailable() && store.anyBodyPhoto()) flatten.prepareTryOn([]).catch((e) => console.warn('試穿模型預先載入失敗：', e.message));
+  });
 });

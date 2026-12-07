@@ -1,14 +1,15 @@
 // 穿搭：依天氣、場合推薦整套，以雜誌拼貼呈現；可收藏、記錄今天穿了什麼。
-import { h, icon, toast, imgUrl } from '../ui.js';
+import { h, icon, toast, imgUrl, confirmSheet } from '../ui.js';
 import { api } from '../api.js';
 import { state, tax, itemById, loadAll } from '../state.js';
 import { openItem } from './closet.js';
 import { openTryOn, tryOnAvailable } from '../tryon.js';
 import { shareLook } from '../share.js';
 import { tripView } from './trip.js';
+import { weekView } from './week.js';
 import { lang, locale, t } from '../i18n.js';
 
-const ctl = { occasion: '日常', temp: null, tab: 'suggest', anchor: null, results: null, gaps: [], loading: false, today: null, occasionPicked: false };
+const ctl = { occasion: '日常', temp: null, tab: 'suggest', anchor: null, results: null, gaps: [], loading: false, today: null, occasionPicked: false, shown: [] };
 const WEATHER_KEY = 'closet-weather';
 
 // Open-Meteo（免費、不用金鑰）天氣代碼 → 圖示與文字
@@ -92,11 +93,16 @@ export function renderOutfits(root, params) {
   const tabs = h('div.tabs-inline', { role: 'tablist' },
     h('button', { role: 'tab', 'aria-selected': String(ctl.tab === 'suggest'), onclick: () => { ctl.tab = 'suggest'; renderOutfits(root, new URLSearchParams()); } }, '推薦'),
     h('button', { role: 'tab', 'aria-selected': String(ctl.tab === 'saved'), onclick: () => { ctl.tab = 'saved'; renderOutfits(root, new URLSearchParams()); } }, `收藏（${state.outfits.length}）`),
+    h('button', { role: 'tab', 'aria-selected': String(ctl.tab === 'week'), onclick: () => { ctl.tab = 'week'; renderOutfits(root, new URLSearchParams()); } }, '一週'),
     h('button', { role: 'tab', 'aria-selected': String(ctl.tab === 'trip'), onclick: () => { ctl.tab = 'trip'; renderOutfits(root, new URLSearchParams()); } }, '旅行打包'),
   );
 
   if (ctl.tab === 'saved') {
     root.replaceChildren(head, tabs, savedList(root));
+    return;
+  }
+  if (ctl.tab === 'week') {
+    root.replaceChildren(head, tabs, weekView(root, () => { if (ctl.tab === 'week') renderOutfits(root, new URLSearchParams()); }));
     return;
   }
   if (ctl.tab === 'trip') {
@@ -121,7 +127,9 @@ export function renderOutfits(root, params) {
     h('div.weather-icon', icon(wi.icon, 'i-lg')),
     h('div',
       h('div.weather-temp', tempLabel, h('small', '°C 體感')),
-      h('div.weather-sub', w ? `${w.place}・${wi.text}・${w.lo}~${w.hi}°C` : '按右邊定位抓天氣，或拖曳下方調整'),
+      h('div.weather-sub', w ? `${w.place}・${wi.text}・${w.lo}~${w.hi}°C` : '按右邊定位抓天氣，或拖曳下方調整',
+        // 和推薦的判斷一樣：白天體感溫差 7 度以上、早晚低於 20 度
+        w?.dayLo != null && w.dayHi - w.dayLo >= 7 && w.dayLo < 20 && h('span.swing-tag', '早晚溫差大')),
     ),
     h('button.btn.btn-ghost.btn-sm', { onclick: async (e) => {
       const b = e.currentTarget; b.disabled = true;
@@ -173,13 +181,16 @@ async function generate(root, shuffle = false) {
   renderOutfits(root, new URLSearchParams());
   try {
     if (shuffle) seed++;
+    // 換一批：把剛剛給過的組合帶上，伺服器會避開；換了溫度、場合或指定單品就重新開始
+    if (!shuffle) ctl.shown = [];
     // 下雨、下雪：只有天氣資料是一小時內的才算（溫度可以手動調，但雨雪跟著實際天氣）
     const w = savedWeather();
     const code = w && Date.now() - w.at < 3 * 3600e3 ? w.code : null;
     const rain = code != null && ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95);
     const snow = code != null && ((code >= 71 && code <= 77) || code === 85 || code === 86);
     const range = code != null && w.dayLo != null ? [w.dayLo, w.dayHi] : null;
-    const r = await api.suggest({ temp: ctl.temp, occasion: ctl.occasion, anchorId: ctl.anchor, count: 4, seed, rain, snow, range });
+    const r = await api.suggest({ temp: ctl.temp, occasion: ctl.occasion, anchorId: ctl.anchor, count: 4, seed, rain, snow, range, avoid: (ctl.shown || []).slice(-12) });
+    ctl.shown = [...(ctl.shown || []), ...r.outfits.map((o) => o.itemIds)].slice(-24);
     ctl.results = r.outfits;
     ctl.gaps = r.gaps;
     // 有全身照時，背景先把試穿模型準備好（按下試穿就不用等載入）
@@ -257,7 +268,7 @@ function lookCard(o, k, root) {
         } }, icon('bookmark', 'i-sm'), saved ? '已收藏' : '收藏'),
         tryOnAvailable() && h('button.btn.btn-ghost.btn-sm', { onclick: () => openTryOn(o.itemIds, lookTitle(items)) }, icon('person-standing', 'i-sm'), '試穿'),
         h('button.btn.btn-sm', { onclick: async () => {
-          try { await api.logWear({ itemIds: o.itemIds, outfitId: saved?.id || null }); await loadAll(); toast('已記錄今天的穿搭'); }
+          try { await logWearAndAsk({ itemIds: o.itemIds, outfitId: saved?.id || null }); }
           catch (err) { toast(err.message, { error: true }); }
         } }, icon('check', 'i-sm'), '今天穿這套'),
       ),
@@ -293,10 +304,28 @@ function savedList(root) {
           } }, icon('trash-2', 'i-sm'), '移除'),
           tryOnAvailable() && h('button.btn.btn-ghost.btn-sm', { onclick: () => openTryOn(o.itemIds, o.name || lookTitle(items)) }, icon('person-standing', 'i-sm'), '試穿'),
           h('button.btn.btn-sm', { onclick: async () => {
-            try { await api.logWear({ itemIds: o.itemIds, outfitId: o.id }); await loadAll(); toast('已記錄今天的穿搭'); } catch (e) { toast(e.message, { error: true }); }
+            try { await logWearAndAsk({ itemIds: o.itemIds, outfitId: o.id }); } catch (e) { toast(e.message, { error: true }); }
           } }, icon('check', 'i-sm'), '今天穿這套'),
         ),
       ),
     );
   }));
+}
+
+/** 記錄今天穿的；有衣服穿到該洗的次數，問要不要直接標成待洗 */
+export async function logWearAndAsk(w) {
+  const r = await api.logWear(w);
+  await loadAll();
+  toast('已記錄今天的穿搭');
+  const due = (r.due || []).map(itemById).filter(Boolean);
+  if (!due.length) return;
+  const ok = await confirmSheet({
+    title: '這幾件該洗了？',
+    body: `${due.map((i) => i.name).join('、')} 上次洗完後已經穿了好幾次。標成待洗的話，洗好前不會出現在推薦裡。`,
+    ok: '標成待洗',
+  });
+  if (!ok) return;
+  for (const it of due) await api.updateItem(it.id, { laundry: true });
+  await loadAll();
+  toast('已標成待洗');
 }
