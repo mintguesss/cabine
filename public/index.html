@@ -20,10 +20,15 @@
   <link rel="stylesheet" href="vendor/noto-sans-tc/300.css">
   <link rel="stylesheet" href="vendor/noto-sans-tc/400.css">
   <link rel="stylesheet" href="vendor/noto-sans-tc/500.css">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css" id="skin-css">
   <script>
-    // 主題要在畫面出來前決定，避免閃一下
+    // 主題和風格要在畫面出來前決定，避免閃一下（風格：精品＝styles.css，經典＝改版前的 styles-classic.css）
     document.documentElement.dataset.theme = localStorage.getItem('theme') || 'auto';
+    if (localStorage.getItem('skin') === 'classic') {
+      document.getElementById('skin-css').href = 'styles-classic.css';
+      document.documentElement.dataset.skin = 'classic';
+      document.querySelectorAll('meta[name=theme-color]').forEach((m, i) => { m.content = i ? '#0e0e11' : '#ffffff'; });
+    }
   </script>
 </head>
 <body>

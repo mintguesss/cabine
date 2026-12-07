@@ -962,3 +962,32 @@ b, strong { font-weight: 500; }
 html:lang(en) .display { letter-spacing: 0.1em; }
 html:lang(en) .display-zh, html:lang(en) .section-title { letter-spacing: 0.18em; }
 @media (min-width: 520px) { .look-canvas::before { font-size: 12px; left: 18px; top: 16px; } }
+
+/* ═════════════════════════════════════════════════════════════
+   尺寸層：標題帶收矮一點，穿搭卡手機上也兩兩一排
+   ═════════════════════════════════════════════════════════════ */
+.page-head { padding: 16px 0 14px; margin-bottom: 10px; }
+.page-head .display { margin-top: 6px; }
+.page-head .lede { margin-top: 6px; font-size: 13px; line-height: 1.6; }
+.page-head .stat-row { margin-top: 14px; padding: 10px 4px; }
+.page-head .stat b { font-size: 22px; }
+.page-head .stat span { margin-top: 2px; font-size: 10px; }
+.looks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 10px; margin-top: 18px; }
+@media (min-width: 760px) { .looks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } }
+@media (min-width: 1080px) { .looks { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 519px) {
+  .look-canvas::after { inset: 6px; }
+  .look-canvas::before { font-size: 9px; letter-spacing: 0.26em; left: 13px; top: 12px; }
+  .look-body { padding-top: 10px; }
+  .look-title { font-size: 13px; line-height: 1.5; letter-spacing: 0.08em; }
+  .look-reasons li { font-size: 10.5px; padding-left: 11px; }
+  .look-reasons li::before { width: 6px; }
+  .look-actions { gap: 4px; padding-top: 10px; }
+  .look-actions { flex-wrap: wrap; }
+  .look-actions .btn { height: 32px; font-size: 11px; padding: 0 6px; letter-spacing: 0.04em; gap: 4px; }
+  .look-actions .btn:not(.btn-ghost) { flex-basis: 100%; }
+  .look-head { flex-direction: column; gap: 2px; }
+  .look-vote { margin: 0 0 0 -8px; }
+  /* 窄卡上編號會壓到衣服，收掉 */
+  .look-canvas::before { display: none; }
+}

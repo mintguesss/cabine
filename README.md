@@ -32,7 +32,7 @@
 - **Journal**: outfit calendar, most-worn and long-forgotten pieces, and what your wardrobe is missing.
 - **Attributes you can edit**: ~150 garment types, colors (named from Lab color measurements), pattern, material, style, sleeve length, warmth, season, brand, price.
 - **English and Traditional Chinese** UI (Settings → Language), light and dark themes.
-- **A boutique look**: ink black and gold, a Bodoni wordmark, light Jost and Noto Sans TC type with wide tracking. Fonts are self-hosted, so it looks the same offline.
+- **A boutique look**: ink black and gold, a Bodoni wordmark, light Jost and Noto Sans TC type with wide tracking. Fonts are self-hosted, so it looks the same offline. Prefer the original clean white look? Settings → Style → Classic.
 - **PWA**: add it to your phone's home screen; the closet stays browsable offline.
 
 <p align="center"><img src="docs/images/demo.gif" width="300" alt="Closet, outfit ideas, sharing, try-on, packing list, closet check-up and family settings"></p>

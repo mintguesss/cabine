@@ -5,6 +5,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { execFile } from 'node:child_process';
 import { normalizeImage } from './lib/image.js';
 import { analyzePhoto, analyzeRegion, getTemp, dropTemp, localStatus, reprocessItem } from './lib/pipeline.js';
 import { fetchProduct, LinkError, isPrivateIp } from './lib/product.js';
@@ -123,7 +124,26 @@ function buildId() {
 let BUILD = buildId();
 if (process.env.NODE_ENV !== 'production') setInterval(() => { BUILD = buildId(); }, 30e3).unref();
 
+// 手機要用 HTTPS 網址開才能安裝成 App：找出 tailscale serve 轉到這個 port 的網址（或用 PUBLIC_URL 指定），
+// 用 http 直連時前端會給這個連結。只讀 serve 設定，不改它。
+let httpsUrl = process.env.PUBLIC_URL || '', httpsCheckedAt = 0;
+function refreshHttpsUrl() {
+  if (process.env.PUBLIC_URL || Date.now() - httpsCheckedAt < 10 * 60e3) return;
+  httpsCheckedAt = Date.now();
+  execFile('tailscale', ['serve', 'status', '--json'], { timeout: 4000, windowsHide: true }, (err, out) => {
+    if (err) return;
+    try {
+      const web = JSON.parse(out).Web || {};
+      const re = new RegExp(`^https?://(127\\.0\\.0\\.1|localhost):${PORT}/?$`);
+      const host = Object.keys(web).find((k) => Object.values(web[k].Handlers || {}).some((h) => re.test(h.Proxy || '')));
+      httpsUrl = host ? 'https://' + host.replace(/:443$/, '') + '/' : '';
+    } catch {}
+  });
+}
+refreshHttpsUrl();
+
 app.get('/api/status', async (req, res) => {
+  refreshHttpsUrl();
   const loc = LOCAL_ENABLED ? await localStatus() : { available: false, error: '已停用（LOCAL_ENGINE=off）' };
   const settings = store.getSettings();
   const claude = claudeAvailable();
@@ -131,6 +151,7 @@ app.get('/api/status', async (req, res) => {
     auth: authState(req),
     build: BUILD,
     passwordSet: !!PASSWORD,
+    httpsUrl,
     engines: {
       local: { available: loc.available, devices: loc.devices || null, note: loc.error || null },
       claude: { available: claude, usage: claude ? usageSummary() : null },

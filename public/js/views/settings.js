@@ -9,6 +9,15 @@ import { notifyPanel, calendarPanel } from '../notify.js';
 import { installPanel } from '../install.js';
 import { LANGS, lang, setLang, t } from '../i18n.js';
 
+// 風格：精品（styles.css，預設）或改版前的經典版（styles-classic.css）
+function setSkin(k) {
+  if (k === 'classic') localStorage.setItem('skin', 'classic'); else localStorage.removeItem('skin');
+  const classic = k === 'classic';
+  document.getElementById('skin-css').href = classic ? 'styles-classic.css' : 'styles.css';
+  if (classic) document.documentElement.dataset.skin = 'classic'; else delete document.documentElement.dataset.skin;
+  document.querySelectorAll('meta[name=theme-color]').forEach((m, i) => { m.content = classic ? (i ? '#0e0e11' : '#ffffff') : '#16120e'; });
+}
+
 export function renderSettings(root, refreshStatus) {
   const st = state.status;
   const eng = st?.engines || {};
@@ -45,7 +54,7 @@ export function renderSettings(root, refreshStatus) {
   const toggle = (on, patch) => h('button.chip.chip-sm', { 'aria-pressed': String(on), onclick: async () => {
     try { await api.settings(patch); await refreshStatus(); redraw(); } catch (e) { toast(e.message, { error: true }); }
   } }, on ? '開' : '關');
-  const engineName = { local: t('本機免費模型'), claude: 'Claude Haiku 5.5' }[cur] || '';
+  const engineName = { local: t('本機免費模型') + (gpu ? '・GPU' : '・CPU'), claude: 'Claude Haiku 5.5' }[cur] || '';
   const missing = state.items.filter((i) => !i.images?.flat && i.flatStatus !== 'pending').length;
   const people = st?.profiles?.length || 0;
   const me = st?.profiles?.find((p) => p.id === (st.profile || ''));
@@ -58,6 +67,10 @@ export function renderSettings(root, refreshStatus) {
       h('div.kv', h('span', '外觀'), h('div.seg', [['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']].map(([k, l]) => h('button', {
         'aria-pressed': String(theme === k),
         onclick: () => { localStorage.setItem('theme', k); document.documentElement.dataset.theme = k; redraw(); },
+      }, l)))),
+      h('div.kv', h('span', '風格'), h('div.seg', [['boutique', '精品'], ['classic', '經典']].map(([k, l]) => h('button', {
+        'aria-pressed': String((localStorage.getItem('skin') || 'boutique') === k),
+        onclick: () => { setSkin(k); redraw(); },
       }, l)))),
       h('div.kv', h('span', lang === 'en' ? 'Language' : '語言'), h('div.seg', LANGS.map(([k, l]) => h('button', { 'aria-pressed': String(lang === k), onclick: () => { if (k !== lang) setLang(k); } }, l)))),
     ),

@@ -56,7 +56,9 @@ async function refreshStatus() {
   }
   const pill = document.getElementById('engine-pill');
   const eng = state.status.engine;
-  pill.replaceChildren(h('span.dot'), h('span', eng === 'demo' ? '試用版' : eng === 'claude' ? 'Claude' : eng === 'local' ? (Object.values(state.status.engines.local.devices || {}).includes('dml') ? '本機・GPU' : '本機') : '無引擎'));
+  // 用哪個引擎在設定頁看；頂欄只在試用版、或沒有引擎可用時提醒
+  pill.hidden = eng === 'local' || eng === 'claude';
+  pill.replaceChildren(h('span.dot'), h('span', eng === 'demo' ? '試用版' : '無引擎'));
   if (!eng) pill.querySelector('.dot').style.background = 'var(--warn)';
 }
 
@@ -101,6 +103,19 @@ onChange(() => {
   if (['closet', 'journal'].includes(current)) route();
 });
 
+// 用 http 直連（例如 100.x.x.x:3187）時瀏覽器不讓安裝成 App：上方一條提示，連到 tailscale serve 的 HTTPS 網址
+function httpsBar() {
+  const url = state.status?.httpsUrl;
+  if (DEMO || window.isSecureContext || !url || sessionStorage.getItem('https-bar-closed')) return;
+  const bar = h('div.demo-bar',
+    h('span', '現在是 http 連線，手機不能安裝成 App、也收不到通知。改用 HTTPS 網址打開就可以。'),
+    h('span.demo-bar-actions',
+      h('a.btn-link', { href: url + location.hash }, '改用 HTTPS 打開'),
+      h('button.btn-link', { onclick: () => { sessionStorage.setItem('https-bar-closed', '1'); bar.remove(); } }, '關閉'),
+    ));
+  document.querySelector('.topbar').after(bar);
+}
+
 // 線上試用版：上方一條說明，可以把示範衣櫃還原
 function demoBar() {
   const bar = h('div.demo-bar',
@@ -122,6 +137,7 @@ function demoBar() {
     toast(e.message, { error: true });
   }
   route();
+  httpsBar();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
