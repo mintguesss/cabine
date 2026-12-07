@@ -182,6 +182,42 @@ await step('衣物頁：屬性收起來，可以填在哪裡買', async () => {
   await sleep(400);
 });
 
+await step('全身照：調整範圍後再存，之後可以用原圖重裁', async () => {
+  // 測試圖：1200×900 的橫圖，3:4 的框一定要裁
+  const pic = await js(`const c = document.createElement('canvas'); c.width = 1200; c.height = 900;
+    const g = c.getContext('2d'); g.fillStyle = '#8ab'; g.fillRect(0, 0, 1200, 900); g.fillStyle = '#222'; g.fillRect(550, 200, 100, 600);
+    return c.toDataURL('image/jpeg', 0.9);`);
+  await js(`window.__crop = import('/js/tryon.js').then((m) => m.cropBodyPhoto(${JSON.stringify(pic)}, null));`);
+  await waitFor(() => js("const i = document.querySelector('.crop-img'); return i && i.complete && parseFloat(i.style.width) > 0"), 5000, '裁切畫面');
+  // 一開始是填滿框的最小縮放：高度剛好、左右被裁
+  const v = await js(`const v = document.querySelector('.crop-view').getBoundingClientRect(); return [v.width, v.height, parseFloat(document.querySelector('.crop-img').style.width)]`);
+  assert(Math.abs(v[2] / 1200 * 900 - v[1]) < 2, '一開始應該剛好填滿框的高度');
+  // 滾輪放大、往左拖
+  await js(`const v = document.querySelector('.crop-view'); const r = v.getBoundingClientRect();
+    v.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }));
+    const ev = (t, x) => v.dispatchEvent(new PointerEvent(t, { pointerId: 7, clientX: r.left + x, clientY: r.top + 50, bubbles: true }));
+    ev('pointerdown', 200);
+    ev('pointermove', 150); ev('pointerup', 150);`);
+  await js("[...document.querySelectorAll('.crop-actions button')].find((b) => b.textContent.includes('使用這個範圍')).click()");
+  const crop = await js('return window.__crop');
+  assert(crop && crop.w > 0.2 && crop.w < 0.6 && crop.x >= 0 && crop.x + crop.w <= 1.0001 && crop.y >= 0 && crop.y + crop.h <= 1.0001, '範圍不對：' + JSON.stringify(crop));
+  assert(Math.abs((crop.w * 1200) / (crop.h * 900) - 0.75) < 0.02, '範圍要是 3:4：' + JSON.stringify(crop));
+  await sleep(400);
+
+  const r1 = await api('/api/me/photo', 'POST', { image: pic, crop });
+  assert(r1.photo && r1.src && r1.src !== r1.photo && r1.crop, '上傳後要同時留原圖和範圍');
+  const size = async (u) => { const b = Buffer.from(await (await fetch(BASE + u)).arrayBuffer()); return [b.readUInt16BE(b.indexOf(Buffer.from([0xff, 0xc0])) + 7), b.readUInt16BE(b.indexOf(Buffer.from([0xff, 0xc0])) + 5)]; };
+  const [w1, h1] = await size(r1.photo);
+  assert(Math.abs(w1 / h1 - 0.75) < 0.02 && h1 < 900, `裁好的照片尺寸不對：${w1}×${h1}`);
+  // 用原圖重裁成整張（不裁）→ 原圖不用另外留
+  const r2 = await api('/api/me/photo/crop', 'POST', { crop: { x: 0, y: 0, w: 1, h: 1 } });
+  assert(r2.photo && r2.src === r2.photo && !r2.crop, '整張時不用另外留原圖');
+  assert((await size(r2.photo))[0] === 1200, '整張應該是原尺寸');
+  const files = (await fs.promises.readdir(path.join(data, 'images'))).filter((f) => f.startsWith('me-'));
+  assert(files.length === 1, '舊的全身照沒有清掉：' + files.join(', '));
+  await api('/api/me/photo', 'DELETE');
+});
+
 await step('從其他 App 分享照片進來', async () => {
   await go(BASE + '/#/closet');
   const ok = await js(`

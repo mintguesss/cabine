@@ -135,7 +135,7 @@ app.get('/api/status', async (req, res) => {
     },
     engine: settings.engine && (settings.engine === 'claude' ? claude : loc.available) ? settings.engine : (loc.available ? 'local' : claude ? 'claude' : null),
     flatten: { ...flatten.queueInfo(), auto: settings.autoFlatten !== false },
-    tryon: { available: flatten.flattenAvailable(), photo: settings.bodyPhoto ? '/images/' + settings.bodyPhoto : null, candidates: settings.tryonCandidates || 1 },
+    tryon: { available: flatten.flattenAvailable(), ...bodyPhotoInfo(settings), candidates: settings.tryonCandidates || 1 },
     season: seasonOf(),
     calendar: settings.calendarUrl || '',
     laundryRemind: settings.laundryRemind !== false,
@@ -397,11 +397,43 @@ app.delete('/api/outfits/:id', async (req, res) => { await store.deleteOutfit(re
 
 // ---------- 虛擬試穿 ----------
 // 全身照只存在這台伺服器的 data/images/，不會送到任何外部服務
+// 原圖另外留一份（bodyPhotoSrc），使用者之後可以重新調整範圍；試穿用的是裁好的 bodyPhoto
+const bodyPhotoInfo = (s) => ({
+  photo: s.bodyPhoto ? '/images/' + s.bodyPhoto : null,
+  src: s.bodyPhoto ? '/images/' + (s.bodyPhotoSrc || s.bodyPhoto) : null,
+  crop: s.bodyPhotoCrop || null,
+});
+/** 範圍（0～1 的比例）換成像素；太小或幾乎整張就不裁 */
+function cropBox(c, W, H) {
+  if (!c || typeof c !== 'object') return null;
+  const f = (v) => Math.min(1, Math.max(0, Number(v) || 0));
+  const x = f(c.x), y = f(c.y), w = Math.min(f(c.w), 1 - x), hh = Math.min(f(c.h), 1 - y);
+  const box = { left: Math.round(x * W), top: Math.round(y * H), width: Math.round(w * W), height: Math.round(hh * H) };
+  box.width = Math.min(box.width, W - box.left); box.height = Math.min(box.height, H - box.top);
+  if (box.width < 64 || box.height < 64) return null;
+  if (box.width * box.height > W * H * 0.985) return null;
+  return box;
+}
+async function saveBodyPhoto(src, crop, srcRef) {
+  const { width: W, height: H } = await sharp(src).metadata();
+  const box = cropBox(crop, W, H);
+  const out = box ? await sharp(src).extract(box).jpeg({ quality: 92 }).toBuffer() : src;
+  const norm = box && { x: box.left / W, y: box.top / H, w: box.width / W, h: box.height / H };
+  await store.setBodyPhoto(out, { src: box ? srcRef : null, crop: norm });
+  return bodyPhotoInfo(store.getSettings());
+}
 app.post('/api/me/photo', async (req, res) => {
-  const buf = await sharp(decodeDataUrl(req.body?.image)).rotate()
+  const src = await sharp(decodeDataUrl(req.body?.image)).rotate()
     .resize(3200, 3200, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toBuffer();
-  const name = await store.setBodyPhoto(buf);
-  res.json({ photo: '/images/' + name });
+  res.json(await saveBodyPhoto(src, req.body?.crop, src));
+});
+// 用留著的原圖重新裁一次範圍
+app.post('/api/me/photo/crop', async (req, res) => {
+  const s = store.getSettings();
+  const file = s.bodyPhotoSrc || s.bodyPhoto;
+  if (!file) return res.status(400).json({ error: '還沒有全身照' });
+  const src = await fs.promises.readFile(path.join(store.IMAGE_DIR, file));
+  res.json(await saveBodyPhoto(src, req.body?.crop, file));
 });
 app.delete('/api/me/photo', async (_req, res) => { await store.clearBodyPhoto(); res.json({ ok: true }); });
 

@@ -6,8 +6,115 @@ import { t } from './i18n.js';
 
 const photoOf = () => state.status?.tryon?.photo || null;
 export const tryOnAvailable = () => !!state.status?.tryon?.available;
+const remember = (r) => { if (state.status?.tryon) Object.assign(state.status.tryon, { photo: r.photo, src: r.src, crop: r.crop }); };
 
-/** 選一張照片並上傳成全身照。成功回傳網址，取消回傳 null。 */
+/**
+ * 調整全身照的範圍：固定 3:4 的框，拖曳移動、雙指／滾輪／拉桿縮放。
+ * 回傳 { x, y, w, h }（0～1 的比例），取消回傳 null。
+ */
+export function cropBodyPhoto(url, initial = null) {
+  return new Promise((resolve) => {
+    let result = null;
+    sheet((close) => {
+      const img = h('img.crop-img', { src: url, alt: '', draggable: false });
+      const view = h('div.crop-view', img, h('div.crop-guide'));
+      const zoom = h('input.crop-zoom', { type: 'range', min: 1, max: 6, step: 0.01, value: 1, 'aria-label': '縮放' });
+      let W = 0, H = 0, vw = 0, vh = 0, z = 1, tx = 0, ty = 0;
+      const k = () => Math.max(vw / W, vh / H) * z;
+      const clamp = () => {
+        z = Math.min(6, Math.max(1, z));
+        tx = Math.min(0, Math.max(vw - W * k(), tx));
+        ty = Math.min(0, Math.max(vh - H * k(), ty));
+      };
+      const draw = () => {
+        clamp();
+        img.style.width = W * k() + 'px';
+        img.style.transform = `translate(${tx}px, ${ty}px)`;
+        zoom.value = z;
+      };
+      const current = () => ({ x: -tx / (W * k()), y: -ty / (H * k()), w: vw / (W * k()), h: vh / (H * k()) });
+      const apply = (c) => {
+        z = 1; tx = ty = 0;
+        if (c?.w > 0) {
+          z = vw / (W * c.w) / Math.max(vw / W, vh / H);
+          clamp();
+          tx = -c.x * W * k(); ty = -c.y * H * k();
+        }
+        draw();
+      };
+      // 以畫面上某一點為中心縮放
+      const zoomAt = (nz, cx, cy) => {
+        const k0 = k();
+        z = Math.min(6, Math.max(1, nz));
+        const r = k() / k0;
+        tx = cx - (cx - tx) * r; ty = cy - (cy - ty) * r;
+        draw();
+      };
+      const measure = (keep) => {
+        const c = keep && vw ? current() : null;
+        vw = view.clientWidth; vh = view.clientHeight;
+        if (vw && W) apply(c || initial);
+      };
+      img.addEventListener('load', () => { W = img.naturalWidth; H = img.naturalHeight; measure(false); });
+      new ResizeObserver(() => measure(true)).observe(view);
+
+      const pts = new Map();
+      let last = null;
+      const local = (e) => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+      const snap = () => {
+        const p = [...pts.values()];
+        if (p.length === 1) return { x: p[0][0], y: p[0][1], d: 0 };
+        return { x: (p[0][0] + p[1][0]) / 2, y: (p[0][1] + p[1][1]) / 2, d: Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) };
+      };
+      view.addEventListener('pointerdown', (e) => { try { view.setPointerCapture(e.pointerId); } catch { /* 合成事件沒有真的指標 */ } pts.set(e.pointerId, local(e)); last = { ...snap(), n: pts.size }; });
+      view.addEventListener('pointermove', (e) => {
+        if (!pts.has(e.pointerId)) return;
+        pts.set(e.pointerId, local(e));
+        const s = snap();
+        if (last && pts.size === last.n) {
+          tx += s.x - last.x; ty += s.y - last.y;
+          if (s.d && last.d) zoomAt(z * s.d / last.d, s.x, s.y); else draw();
+        }
+        last = { ...s, n: pts.size };
+      });
+      const up = (e) => { pts.delete(e.pointerId); last = pts.size ? { ...snap(), n: pts.size } : null; };
+      view.addEventListener('pointerup', up);
+      view.addEventListener('pointercancel', up);
+      view.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = local(e); zoomAt(z * Math.exp(-e.deltaY / 400), x, y); }, { passive: false });
+      // 框裡的拖曳不要變成「往下拉關閉面板」
+      view.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+      zoom.addEventListener('input', () => zoomAt(Number(zoom.value), vw / 2, vh / 2));
+
+      return h('div.crop-sheet',
+        h('div.sheet-head',
+          h('div', h('span.eyebrow', '全身照'), h('div.look-title', { style: { marginTop: '2px' } }, '調整範圍')),
+          h('button.btn.btn-icon.sheet-close', { onclick: close, 'aria-label': '關閉' }, icon('x'))),
+        view,
+        h('div.crop-bar', icon('zoom-out', 'i-sm'), zoom, icon('zoom-in', 'i-sm')),
+        h('p.note', '拖曳移動、雙指或拉桿縮放。頭到腳都留在框裡、人站在中間，試穿效果最好。'),
+        h('div.crop-actions',
+          h('button.btn.btn-ghost', { onclick: () => apply(null) }, icon('maximize', 'i-sm'), '整張'),
+          h('button.btn.btn-accent', { onclick: () => { result = current(); close(); } }, icon('check', 'i-sm'), '使用這個範圍')),
+      );
+    }, { onClose: () => resolve(result) });
+  });
+}
+
+/** 已經有全身照：用原圖重新調整範圍。成功回傳網址，取消回傳 null。 */
+export async function adjustBodyPhoto() {
+  const t = state.status?.tryon;
+  if (!t?.photo) return null;
+  const crop = await cropBodyPhoto(t.src || t.photo, t.crop);
+  if (!crop) return null;
+  try {
+    const r = await api.cropBodyPhoto(crop);
+    remember(r);
+    toast('範圍已更新');
+    return r.photo;
+  } catch (e) { toast(e.message, { error: true }); return null; }
+}
+
+/** 選一張照片、調整範圍後上傳成全身照。成功回傳網址，取消回傳 null。 */
 export function pickBodyPhoto() {
   return new Promise((resolve) => {
     const input = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' } });
@@ -16,9 +123,12 @@ export function pickBodyPhoto() {
       input.remove();
       if (!f) return resolve(null);
       try {
-        // 解析度留高一點：人在照片裡常常只佔一小塊，試穿時會裁出來放大，原圖越大細節越清楚
-        const r = await api.setBodyPhoto(await fileToDataUrl(f, 3200));
-        if (state.status?.tryon) state.status.tryon.photo = r.photo;
+        // 解析度留高一點：人在照片裡常常只佔一小塊，原圖越大，裁出來的細節越清楚
+        const data = await fileToDataUrl(f, 3200);
+        const crop = await cropBodyPhoto(data);
+        if (!crop) return resolve(null);
+        const r = await api.setBodyPhoto(data, crop);
+        remember(r);
         toast('全身照已更新');
         resolve(r.photo);
       } catch (e) { toast(e.message, { error: true }); resolve(null); }
@@ -42,8 +152,9 @@ export function bodyPhotoPanel(onChange) {
         h('p.note', { style: { margin: '4px 0 10px' } }, TIPS),
         h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
           h('button.btn.btn-sm', { onclick: async () => { if (await pickBodyPhoto()) onChange?.(); } }, icon('camera', 'i-sm'), photo ? '換一張' : '上傳全身照'),
+          photo && h('button.btn.btn-ghost.btn-sm', { onclick: async () => { if (await adjustBodyPhoto()) onChange?.(); } }, icon('crop', 'i-sm'), '調整範圍'),
           photo && h('button.btn.btn-ghost.btn-sm', { onclick: async () => {
-            try { await api.clearBodyPhoto(); state.status.tryon.photo = null; toast('已刪除全身照和試穿結果'); onChange?.(); }
+            try { await api.clearBodyPhoto(); remember({ photo: null, src: null, crop: null }); toast('已刪除全身照和試穿結果'); onChange?.(); }
             catch (e) { toast(e.message, { error: true }); }
           } }, icon('trash-2', 'i-sm'), '刪除'),
         ),
@@ -98,6 +209,7 @@ export function openTryOn(itemIds, title = '') {
         actions.replaceChildren(
           h('button.btn.btn-ghost.btn-sm', { onclick: () => { seed++; run(); } }, icon('refresh-cw', 'i-sm'), '換一張'),
           h('a.btn.btn-ghost.btn-sm', { href: r.url, download: 'tryon.jpg' }, icon('download', 'i-sm'), '存檔'),
+          h('button.btn.btn-ghost.btn-sm', { onclick: async () => { if (await adjustBodyPhoto()) { seed = 0; run(); } } }, icon('crop', 'i-sm'), '調整範圍'),
           h('button.btn.btn-ghost.btn-sm', { onclick: async () => { if (await pickBodyPhoto()) { seed = 0; run(); } } }, icon('camera', 'i-sm'), '換照片'),
         );
       } catch (e) {

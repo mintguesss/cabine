@@ -333,4 +333,7 @@ export default {
   "每個人有自己的衣櫃、紀錄、全身照和行事曆。": "Everyone gets their own closet, history, full-body photo and calendar.",
   '例如 590': 'e.g. 590',
   '語言': 'Language',
+  縮放: 'Zoom', 全身照: 'Full-body photo', 調整範圍: 'Adjust framing', 整張: 'Whole photo', 使用這個範圍: 'Use this framing',
+  範圍已更新: 'Framing updated', 全身照已更新: 'Full-body photo updated',
+  '拖曳移動、雙指或拉桿縮放。頭到腳都留在框裡、人站在中間，試穿效果最好。': 'Drag to move; pinch or use the slider to zoom. Keep head to toe inside the frame, centred, for the best try-on.',
 };
