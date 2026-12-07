@@ -31,7 +31,8 @@
 - **Duplicate warning**: adding something very similar to what you already own (same type, close color) gets a "same piece?" prompt, which also works for shop links before you buy.
 - **Journal**: outfit calendar, most-worn and long-forgotten pieces, and what your wardrobe is missing.
 - **Attributes you can edit**: ~150 garment types, colors (named from Lab color measurements), pattern, material, style, sleeve length, warmth, season, brand, price.
-- **English and Traditional Chinese** UI (Settings → Language).
+- **English and Traditional Chinese** UI (Settings → Language), light and dark themes.
+- **A boutique look**: ink black and gold, a Bodoni wordmark, light Jost and Noto Sans TC type with wide tracking. Fonts are self-hosted, so it looks the same offline.
 - **PWA**: add it to your phone's home screen; the closet stays browsable offline.
 
 <p align="center"><img src="docs/images/demo.gif" width="300" alt="Closet, outfit ideas, sharing, try-on, packing list, closet check-up and family settings"></p>
@@ -178,7 +179,7 @@ npm run eval:cutout   # cut-out contact sheets in testdata/eval-out/
 
 - `scripts/fetch-commons.mjs` downloads test photos from Wikimedia Commons and records their licenses.
 - `scripts/try-*.mjs` are experiments (SAM2, local VLMs via Ollama, pile splitting, Claude). Notes on what didn't work are in the Chinese README.
-- Front end: vanilla JS modules in `public/js/`, no build step. Icons come from Lucide via `scripts/make-sprite.mjs`.
+- Front end: vanilla JS modules in `public/js/`, no build step. Icons come from Lucide via `scripts/make-sprite.mjs`; the app icon is drawn from the Bodoni Moda glyph by `scripts/make-icons.mjs`. Fonts (Jost, Bodoni Moda, Noto Sans TC, all SIL OFL) are served from `node_modules/@fontsource`.
 - Translations: the Chinese text in the code is the key; `public/js/i18n/en.js` maps it to English (UI sentences, plus a term list so garment names like 炭灰千鳥格西裝外套 become "Charcoal houndstooth blazer"). The server uses the same file for its messages.
 - CI (GitHub Actions) runs the tests, a syntax check, a server smoke test and the Docker build.
 - Pushing to `main` redeploys the online demo (`npm run build:demo` builds the same static site into `dist-demo/`); pushing a `v*` tag publishes the Docker image to GHCR.

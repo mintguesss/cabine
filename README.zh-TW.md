@@ -63,7 +63,8 @@ docker run -d -p 3187:3187 -e APP_PASSWORD=自己取一個 -v ./data:/app/data -
 - **錢花在哪裡**：依店家、品牌統計花費，以及哪家買的衣服最常穿。
 - **重複購買提醒**：新增的衣服和衣櫃裡某件很像（同品項、顏色接近）會問「是同一件嗎？」；貼商品網址時也會提醒，買之前先看看。
 - **日誌**：穿搭月曆、最常穿與很久沒穿的衣服、衣櫃缺什麼。
-- **繁體中文／英文介面**（設定 → 語言）。
+- **繁體中文／英文介面**（設定 → 語言），淺色、深色都有。
+- **精品店質感的介面**：墨黑配金色、Bodoni 字樣、細的 Jost 與思源黑體加大字距。字型自己架，離線也一樣。
 - 內衣也能存；只有外露型（運動內衣、bralette 等）會出現在穿搭裡。
 
 <p align="center"><img src="docs/images/demo.gif" width="300" alt="衣櫃、今日穿搭、分享穿搭圖、試穿、旅行打包、衣櫃健檢、家人共用"></p>
@@ -235,6 +236,7 @@ npm run eval:cutout
 - `scripts/try-pile.mjs`、`scripts/try-pile-sam.mjs`：一堆衣服的實驗。Florence 的候選框、切塊放大都分不開疊在一起的衣服；SAM2 撒點全部切才分得開。
   測試照片在 `testdata/pile/`（來源見 `SOURCES.json`，部分複製自 real／web）。
   試過 qwen3-vl:4b 做屬性辨識：每件 5～9 秒，準確度沒有比 SigLIP 好，所以沒有接進流程。
+- 字型：Jost、Bodoni Moda、思源黑體（都是 SIL OFL 授權），伺服器從 `node_modules/@fontsource` 提供，試用版打包時一起複製。App 圖示由 `scripts/make-icons.mjs` 從 Bodoni Moda 的字形畫出來。
 - 翻譯：程式裡的中文就是 key，`public/js/i18n/en.js` 對應到英文（介面句子，加上一份詞彙表，讓「炭灰千鳥格西裝外套」這種品名能拆字翻成 Charcoal houndstooth blazer）。伺服器的訊息也用同一份。
 - `testdata/user/` 是自己拍的照片，**只用來測試，不拿來訓練，也不要公開**。
 

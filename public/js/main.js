@@ -63,7 +63,7 @@ async function refreshStatus() {
 function renderLogin() {
   document.querySelector('.tabbar').classList.add('hide');
   const pw = h('input.input', { type: 'password', placeholder: '密碼', autocomplete: 'current-password', required: true });
-  const err = h('p.note', { style: { color: 'var(--accent)' } });
+  const err = h('p.note', { style: { color: 'var(--danger)' } });
   viewEl.replaceChildren(h('div.login', h('form', {
     onsubmit: async (e) => {
       e.preventDefault(); err.textContent = '';
@@ -75,8 +75,8 @@ function renderLogin() {
       } catch (ex) { err.textContent = t(ex.message); }
     },
   },
-  h('div.wm-logo', { style: { margin: '0 auto 14px', width: '52px', height: '52px', borderRadius: '16px', fontSize: '26px' } }, 'C'),
-  h('h1.display', 'Cabine'),
+  h('img.login-logo', { src: 'icons/icon.svg', alt: '', width: 64, height: 64 }),
+  h('h1.display.login-mark', 'Cabine'),
   h('p.lede', { style: { margin: '6px auto 26px' } }, '這是私人衣櫃，請輸入密碼'),
   pw, h('button.btn.btn-block', { style: { marginTop: '12px' } }, icon('lock', 'i-sm'), '進入'), err)));
   pw.focus();

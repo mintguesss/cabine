@@ -45,7 +45,7 @@ export function renderSettings(root, refreshStatus) {
   const toggle = (on, patch) => h('button.chip.chip-sm', { 'aria-pressed': String(on), onclick: async () => {
     try { await api.settings(patch); await refreshStatus(); redraw(); } catch (e) { toast(e.message, { error: true }); }
   } }, on ? '開' : '關');
-  const engineName = { local: '本機免費模型', claude: 'Claude Haiku 5.5' }[cur] || '';
+  const engineName = { local: t('本機免費模型'), claude: 'Claude Haiku 5.5' }[cur] || '';
   const missing = state.items.filter((i) => !i.images?.flat && i.flatStatus !== 'pending').length;
   const people = st?.profiles?.length || 0;
   const me = st?.profiles?.find((p) => p.id === (st.profile || ''));

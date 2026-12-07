@@ -248,7 +248,7 @@ function lookTitle(items) {
 function lookCard(o, k, root) {
   const items = o.itemIds.map(itemById).filter(Boolean);
   const saved = state.outfits.find((x) => x.itemIds.length === o.itemIds.length && x.itemIds.every((id) => o.itemIds.includes(id)));
-  const art = collage(items, `No. ${String(k + 1).padStart(2, '0')}`);
+  const art = collage(items, `Look ${String(k + 1).padStart(2, '0')}`);
   return h('article.look', { style: { animationDelay: `${k * 80}ms` } },
     art,
     h('div.look-body',

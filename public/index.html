@@ -5,13 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Cabine</title>
   <meta name="description" content="拍下衣服，自動去背建立數位衣櫃，依天氣和場合推薦穿搭">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0e0e11" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#16120e" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16120e" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <!-- 襯線字（自己架、照字元分塊，只會下載畫面上用到的字） -->
+  <link rel="stylesheet" href="vendor/jost/latin-300.css">
+  <link rel="stylesheet" href="vendor/jost/latin-400.css">
+  <link rel="stylesheet" href="vendor/jost/latin-500.css">
+  <link rel="stylesheet" href="vendor/bodoni-moda/latin-400.css">
+  <link rel="stylesheet" href="vendor/noto-sans-tc/300.css">
+  <link rel="stylesheet" href="vendor/noto-sans-tc/400.css">
+  <link rel="stylesheet" href="vendor/noto-sans-tc/500.css">
   <link rel="stylesheet" href="styles.css">
   <script>
     // 主題要在畫面出來前決定，避免閃一下
@@ -22,7 +30,7 @@
   <div id="app">
     <header class="topbar">
       <a class="wordmark" href="#/closet" aria-label="回到衣櫃">
-        <span class="wm-logo" aria-hidden="true">C</span><span class="wm-latin">Cabine</span>
+        <span class="wm-latin">Cabine</span>
       </a>
       <div class="topbar-right">
         <span class="offline-pill" id="offline-pill" hidden><svg class="i"><use href="sprite.svg#i-wifi-off"/></svg>離線</span>

@@ -86,7 +86,7 @@ app.use(express.static(path.join(here, 'public'), { index: 'index.html' }));
 // 分享到 Cabine 時 service worker 會先接走；還沒裝好 service worker 的話至少打開新增頁
 app.post('/share', (_req, res) => res.redirect(303, '/#/add'));
 // 字型（自己架，離線也能用）
-for (const font of ['fraunces', 'noto-serif-tc']) {
+for (const font of ['jost', 'bodoni-moda', 'noto-sans-tc']) {
   app.use('/vendor/' + font, express.static(path.join(here, 'node_modules/@fontsource', font), { maxAge: '30d' }));
 }
 

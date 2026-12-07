@@ -31,6 +31,15 @@ const out = path.resolve(process.argv[2] || path.join(root, 'dist-demo'));
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'public'), out, { recursive: true });
 fs.cpSync(path.join(DEMO, 'images'), path.join(out, 'images'), { recursive: true });
+// 字型：伺服器是從 node_modules/@fontsource 提供，靜態版要把 index.html 用到的 CSS 和 woff2 抄過去
+for (const [, font, css] of fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8').matchAll(/href="vendor\/([\w-]+)\/([\w-]+\.css)"/g)) {
+  const src = path.join(root, 'node_modules', '@fontsource', font), dst = path.join(out, 'vendor', font);
+  fs.mkdirSync(path.join(dst, 'files'), { recursive: true });
+  const text = fs.readFileSync(path.join(src, css), 'utf8');
+  fs.writeFileSync(path.join(dst, css), text);
+  for (const [, f] of text.matchAll(/url\(\.\/files\/([\w-]+\.woff2)\)/g)) fs.copyFileSync(path.join(src, 'files', f), path.join(dst, 'files', f));
+  if (fs.existsSync(path.join(src, 'LICENSE'))) fs.copyFileSync(path.join(src, 'LICENSE'), path.join(dst, 'LICENSE'));
+}
 fs.mkdirSync(path.join(out, 'demo'), { recursive: true });
 fs.copyFileSync(path.join(DEMO, 'closet.json'), path.join(out, 'demo', 'closet.json'));
 

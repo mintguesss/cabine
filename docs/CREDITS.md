@@ -17,4 +17,12 @@ The demo images in `docs/images/` and the sample closet in the online demo (`dem
 
 The person in the try-on demo is **not a real person**: the photo was generated locally with FLUX.2 [klein] 4B (Apache-2.0) from a text prompt.
 
+## Fonts
+
+All fonts are licensed under the [SIL Open Font License 1.1](https://openfontlicense.org) and self-hosted from the `@fontsource` packages:
+
+- [Bodoni Moda](https://github.com/indestructible-type/Bodoni): wordmark and app icon
+- [Jost](https://github.com/indestructible-type/Jost): Latin text and numbers
+- [Noto Sans TC](https://github.com/notofonts/noto-cjk): Chinese text
+
 Test photos in `testdata/` list their sources in `testdata/real/SOURCES.json` and `testdata/pile/SOURCES.json`; `testdata/web/` holds Unsplash-licensed photos mirrored on Wikimedia Commons.
