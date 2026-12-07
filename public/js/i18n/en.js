@@ -19,6 +19,9 @@ export const TERMS = {
   棉: 'cotton', 丹寧: 'denim', 針織: 'knit', 羅紋: 'ribbed', 毛呢: 'wool', 皮革: 'leather', 麂皮: 'suede', 緞面: 'satin', 雪紡: 'chiffon',
   亞麻: 'linen', 機能布料: 'technical fabric', 燈芯絨: 'corduroy', 絲絨: 'velvet', 粗花呢: 'tweed', 帆布: 'canvas', 聚酯纖維: 'polyester',
   彈性布料: 'stretch fabric', 橡膠: 'rubber', 刷毛: 'fleece', 網紗: 'mesh', 草編: 'straw', 金屬: 'metal',
+  // 使用者自己改名時常用的修飾詞
+  象牙白: 'ivory', 深藍: 'dark indigo', 燕麥色: 'oatmeal', 絲質: 'silk', 羊毛: 'wool', 喀什米爾: 'cashmere', 府綢: 'poplin',
+  麻花: 'cable-knit', 打褶: 'pleated', 直筒: 'straight', V領: 'V-neck', 羊毛大衣: 'wool coat', 低跟鞋: 'low-heel pumps',
   // 品項：上衣
   T恤: 't-shirt', 印花T恤: 'graphic tee', 長袖T恤: 'long-sleeve tee', 襯衫: 'shirt', 牛津襯衫: 'oxford shirt', 格紋法蘭絨襯衫: 'flannel shirt',
   牛仔襯衫: 'chambray shirt', 夏威夷襯衫: 'Hawaiian shirt', 古巴領短袖襯衫: 'camp-collar shirt', 女衫: 'blouse', 荷葉邊蕾絲襯衫: 'ruffled lace blouse',

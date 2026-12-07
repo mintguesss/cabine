@@ -275,8 +275,8 @@ await step('尺寸：填身材數據和尺寸表，衣物頁建議尺寸', async
 
 await step('日誌：錢花在哪裡（依店家／品牌）', async () => {
   const all = await api('/api/items');
-  await api('/api/items/' + all[0].id, 'PATCH', { store: 'A 店', price: 1000 });
-  await api('/api/items/' + all[1].id, 'PATCH', { store: 'B 店', price: 300 });
+  await api('/api/items/' + all[0].id, 'PATCH', { store: 'A 店', price: 10000 });
+  await api('/api/items/' + all[1].id, 'PATCH', { store: 'B 店', price: 3000 });
   await fresh('#/journal');
   await waitFor(() => js("return document.querySelector('.spend .spend-row') != null"), 8000, '花費面板');
   const first = await js("return document.querySelector('.spend .spend-row b').textContent");
