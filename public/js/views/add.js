@@ -233,7 +233,7 @@ function editResult(r, root) {
       h('div.chips.wrap', r.attrs.subcategoryOptions.slice(1, 5).map((sub) => h('button.chip.chip-sm', {
         onclick: () => { r.attrs.subcategory = sub; r.attrs.name = r.attrs.name.replace(/[^色]*$/, '') + sub; close(); renderSession(root); editResult(r, root); },
       }, sub)))),
-    attrEditor(r.attrs, () => {}),
+    attrEditor(withProduct(r.attrs, s.product), () => {}),
     h('button.btn.btn-accent.btn-block', { style: { marginTop: '12px' }, onclick: () => { r.selected = true; close(); renderSession(root); } }, '完成'),
   ), { onClose: () => renderSession(root) });
 }
@@ -281,6 +281,12 @@ function attachDraw(stage, root) {
     s.running = false;
     renderSession(root);
   });
+}
+
+/** 從商品連結加入：品牌、價格、店家、連結先帶入，確認時可以改 */
+function withProduct(attrs, p) {
+  if (p) for (const k of ['brand', 'price', 'store', 'link']) if (attrs[k] == null && p[k]) attrs[k] = p[k];
+  return attrs;
 }
 
 async function saveAll(root) {

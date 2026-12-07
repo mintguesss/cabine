@@ -149,12 +149,37 @@ await step('一週穿搭排出 7 天', async () => {
   assert(n === 7, `排了 ${n} 天`);
 });
 
-await step('設定頁有備份與家人共用', async () => {
+await step('設定頁收合：點開才看到備份與家人共用', async () => {
   await go(BASE + '/#/settings');
-  const text = await waitFor(() => js('return document.body.innerText'), 10000);
-  for (const s of ['下載備份', '從備份還原', '家人共用', '新增家人']) assert(text.includes(s), `找不到「${s}」`);
+  await waitFor(() => js("return document.querySelectorAll('details.fold').length > 5"), 10000, '設定頁的收合區塊');
+  const before = await js('return document.body.innerText');
+  assert(!before.includes('下載備份'), '備份應該先收起來');
+  assert(before.includes('資料與備份') && before.includes('家人共用'), '收合的標題要看得到');
+  await js("document.querySelectorAll('details.fold').forEach((d) => { d.open = true; })");
+  const text = await js('return document.body.innerText');
+  for (const s of ['下載備份', '從備份還原', '新增家人']) assert(text.includes(s), `找不到「${s}」`);
+  await js("document.querySelectorAll('details.fold').forEach((d) => { d.open = false; })");
   const res = await fetch(BASE + '/api/backup');
   assert(res.ok && res.headers.get('content-type') === 'application/gzip', '下載備份失敗');
+});
+
+await step('衣物頁：屬性收起來，可以填在哪裡買', async () => {
+  await go(BASE + '/#/closet');
+  await waitFor(() => js("return document.querySelector('.card') != null"), 10000, '衣物卡片');
+  await js("document.querySelector('.card').click()");
+  await waitFor(() => js("return document.querySelector('.sheet details.fold') != null"), 5000, '衣物頁的收合區塊');
+  assert(await js("return document.querySelector('.sheet .save-bar').hidden"), '還沒修改時不該有儲存鈕');
+  const buy = await js("return [...document.querySelectorAll('.sheet details.fold')].findIndex((d) => d.innerText.includes('購買資訊'))");
+  assert(buy >= 0, '找不到購買資訊');
+  await js(`const d = document.querySelectorAll('.sheet details.fold')[${buy}]; d.open = true;
+    const inp = d.querySelector('input[placeholder*="UNIQLO"]'); inp.value = 'UNIQLO 信義店'; inp.dispatchEvent(new Event('input'));`);
+  assert(await js(`return document.querySelectorAll('.sheet details.fold')[${buy}].querySelector('.fold-sum').textContent.includes('UNIQLO 信義店')`), '摘要沒有更新');
+  assert(!(await js("return document.querySelector('.sheet .save-bar').hidden")), '修改後要出現儲存鈕');
+  await js("document.querySelector('.sheet .save-bar button').click()");
+  const items = await waitFor(async () => { const r = await (await fetch(BASE + '/api/items')).json(); return r.find((i) => i.store === 'UNIQLO 信義店'); }, 5000, '存進伺服器');
+  assert(items, '購買地點沒有存');
+  await js("document.querySelector('.sheet-close').click()");
+  await sleep(400);
 });
 
 await step('從其他 App 分享照片進來', async () => {

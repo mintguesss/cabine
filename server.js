@@ -108,12 +108,26 @@ app.use((req, _res, next) => {
 // ---------- 狀態與分類 ----------
 const SUB_BY_CAT = Object.fromEntries(CATEGORIES.map((c) => [c, [...new Set(SUBCATEGORIES.filter((s) => s.category === c).map((s) => s.zh))]]));
 
+// 前端檔案的版本：手機上開著的舊頁面回到前景時，看到版本變了就重新整理（才不會用舊版的程式上傳）
+function buildId() {
+  const h = crypto.createHash('sha1');
+  const walk = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p); else if (/\.(js|css|html|svg|webmanifest)$/.test(e.name)) { const st = fs.statSync(p); h.update(p + st.size + st.mtimeMs); }
+  } };
+  try { walk(path.join(here, 'public')); } catch { /* 讀不到就算了 */ }
+  return h.digest('hex').slice(0, 12);
+}
+let BUILD = buildId();
+if (process.env.NODE_ENV !== 'production') setInterval(() => { BUILD = buildId(); }, 30e3).unref();
+
 app.get('/api/status', async (req, res) => {
   const loc = LOCAL_ENABLED ? await localStatus() : { available: false, error: '已停用（LOCAL_ENGINE=off）' };
   const settings = store.getSettings();
   const claude = claudeAvailable();
   res.json({
     auth: authState(req),
+    build: BUILD,
     passwordSet: !!PASSWORD,
     engines: {
       local: { available: loc.available, devices: loc.devices || null, note: loc.error || null },
@@ -274,7 +288,8 @@ app.post('/api/items', async (req, res) => {
   if (!t) return res.status(410).json({ error: '暫存已過期，請重新辨識' });
   const item = { ...t.attrs, ...attrs };
   delete item.vec; delete item.confidence; delete item.subcategoryOptions;
-  if (product) Object.assign(item, { brand: product.brand || null, price: product.price || null, link: product.link || null });
+  // 商品連結的品牌、價格、店家當預設值；使用者在確認畫面改過的優先
+  if (product) for (const k of ['brand', 'price', 'link', 'store']) item[k] = item[k] || product[k] || null;
   const rec = await store.addItem(item, t.files);
   dropTemp(tempId);
   if (store.getSettings().autoFlatten !== false && flatten.flattenAvailable()) await flatten.enqueue(rec.id);

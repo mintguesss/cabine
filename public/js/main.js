@@ -36,9 +36,18 @@ function route() {
   routes[name](viewEl, params);
 }
 
+// 伺服器上的前端更新了：回到這個分頁、而且沒開著面板時自動重新整理
+let loadedBuild = null;
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !loadedBuild) return;
+  const st = await api.status().catch(() => null);
+  if (st?.build && st.build !== loadedBuild && !document.querySelector('.sheet')) location.reload();
+});
+
 async function refreshStatus() {
   try {
     state.status = await api.status();
+    loadedBuild ||= state.status.build || null;
     // 這支手機記得的人已經被刪掉了：回到第一個人
     if (state.status.profiles && profile() && state.status.profile !== profile()) { switchProfile(''); return; }
   } catch (e) {

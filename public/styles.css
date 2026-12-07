@@ -561,3 +561,39 @@ a { color: inherit; text-decoration: none; }
 .tryon-me { display: flex; gap: 14px; align-items: flex-start; }
 .tryon-me img, .tryon-me-empty { width: 84px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; flex: none; background: var(--card-2); }
 .tryon-me-empty { display: grid; place-items: center; color: var(--muted); }
+
+/* 可收合的區塊 */
+.fold { border-radius: var(--r); background: var(--paper-2); margin-top: 12px; }
+.fold > summary {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; cursor: pointer; list-style: none; user-select: none;
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold-title { font-weight: 650; font-size: 14px; flex: none; }
+.fold-sum { flex: 1; min-width: 0; text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fold-chev { flex: none; color: var(--muted); transition: transform 0.2s var(--ease); }
+.fold[open] > summary .fold-chev { transform: rotate(90deg); }
+.fold-body { padding: 2px 14px 14px; }
+.fold-body > .field:first-child { margin-top: 0; }
+.fold-body .panel { padding: 0; background: none; }
+.fold-body .settings-list .option { background: var(--card); }
+/* 收合區塊底色是 paper-2，裡面的輸入框、選項改用卡片色才看得出來 */
+.fold-body .input:not(.input-title), .fold-body .select, .fold-body .textarea, .fold-body .seg,
+.fold-body .chip:not([aria-pressed='true']):not(.on), .fold-body .dots-scale button:not(.on) { background: var(--card); }
+.fold-body .seg button[aria-pressed='true'] { background: var(--paper-2); box-shadow: none; }
+
+/* 衣物詳細：常用操作一排小按鈕；有修改時底部出現儲存鈕 */
+.tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; margin-top: 10px; }
+.tool {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; padding: 8px 4px;
+  border: 0; border-radius: var(--r); background: var(--paper-2); color: var(--ink); font-size: 12px; font-weight: 600; text-align: center; line-height: 1.2;
+}
+.tool:disabled { opacity: 0.5; }
+.tool .i { width: 20px; height: 20px; }
+.save-bar { position: sticky; bottom: calc(-26px - var(--safe-b)); margin: 16px -20px calc(-26px - var(--safe-b)); padding: 12px 20px calc(14px + var(--safe-b)); background: var(--paper); box-shadow: 0 -1px 0 var(--line); animation: fadeIn 0.2s; }
+.save-bar[hidden] { display: none; }
+.quick-set { padding-top: 6px; padding-bottom: 6px; }
+.quick-set .kv { align-items: center; }
+.quick-set .seg { flex: 0 1 230px; }
+.fold + .fold { margin-top: 8px; }
+.fold-dots { display: flex; gap: 3px; margin-left: auto; flex: none; }
+.fold-dots + .fold-sum { flex: 0 1 auto; }

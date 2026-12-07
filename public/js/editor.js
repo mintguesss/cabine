@@ -1,6 +1,6 @@
 // 衣物屬性編輯表單：新增時的確認、衣櫃裡的修改都用這一份。
-import { h, icon } from './ui.js';
-import { tax } from './state.js';
+import { h, icon, fold } from './ui.js';
+import { tax, state } from './state.js';
 import { t as tl, tr } from './i18n.js';
 
 const SCALE_HINT = { warmth: ['很薄', '薄', '適中', '保暖', '很保暖'], formality: ['居家', '休閒', '日常', '正式', '禮服'] };
@@ -11,7 +11,7 @@ const SCALE_HINT = { warmth: ['很薄', '薄', '適中', '保暖', '很保暖'],
  */
 export function attrEditor(attrs, onChange = () => {}) {
   const t = tax();
-  const set = (k, v) => { attrs[k] = v; onChange({ [k]: v }); };
+  let set = (k, v) => { attrs[k] = v; onChange({ [k]: v }); };
   const wrap = h('div.editor');
 
   const chipToggle = (list, key, { max = 99 } = {}) => {
@@ -73,20 +73,35 @@ export function attrEditor(attrs, onChange = () => {}) {
       },
     })));
     colorNames.textContent = tr(chosen.length ? chosen.join('、') : '未選');
+    colorDots?.replaceChildren(...(attrs.colors || []).map((c) => h('span.swatch', { style: { background: c.hex || t.colors[c.name] } })));
   };
-  const colorNames = h('span', { style: { color: 'var(--ink-2)', letterSpacing: 0, fontWeight: 400 } });
-  drawColors();
+  const colorNames = h('span');
+  let colorDots = null;
 
   const sel = (key, list) => h('select.select', { onchange: (e) => set(key, e.target.value) },
     (list.includes(attrs[key]) ? list : [attrs[key], ...list]).filter(Boolean).map((v) => h('option', { value: v, selected: v === attrs[key] }, v)));
 
-  wrap.append(
-    h('div.field', nameIn),
-    h('div.two-col',
-      h('div.field', h('label', '類別'), catSel),
-      h('div.field', h('label', '品項'), subIn, subList),
-    ),
-    h('div.field', h('div.field-label', '顏色　', colorNames), colorBox),
+  // 常用的放外面；其他屬性和購買資訊收起來，標題列顯示摘要
+  const attrSummary = () => [
+    attrs.pattern, attrs.material, ...(attrs.styles || []),
+    attrs.seasons?.length === 4 ? '四季' : (attrs.seasons || []).join(''),
+    attrs.warmth && `${tl('保暖度')} ${attrs.warmth}`,
+  ].filter(Boolean).map(tr).join('・');
+  const buySummary = () => [attrs.brand, attrs.price != null && attrs.price !== '' && `$${attrs.price}`, attrs.store]
+    .filter(Boolean).map(tr).join('・') || tl('還沒填');
+  const stores = [...new Set(state.items.map((i) => i.store).filter(Boolean))];
+  const storeList = h('datalist', { id: 'stores-' + Math.random().toString(36).slice(2) }, stores.map((s) => h('option', { value: s })));
+  const storeIn = h('input.input', { value: attrs.store || '', placeholder: '例如 UNIQLO 信義店、蝦皮', oninput: (e) => set('store', e.target.value.trim() || null) });
+  storeIn.setAttribute('list', storeList.id);
+  const linkIn = h('input.input', { type: 'url', value: attrs.link || '', placeholder: 'https://…', inputmode: 'url', oninput: (e) => set('link', e.target.value.trim() || null) });
+
+  // 顏色：標題列顯示色點和名稱，點開才是整個色盤
+  colorDots = h('span.fold-dots');
+  const colors = fold('item-colors', '顏色', '', colorBox);
+  colors.querySelector('.fold-sum').before(colorDots);
+  colors.querySelector('.fold-sum').append(colorNames);
+  drawColors();
+  const more = fold('item-attrs', '更多屬性', attrSummary,
     h('div.two-col',
       h('div.field', h('label', '花紋'), sel('pattern', t.patterns)),
       h('div.field', h('label', '材質'), sel('material', t.materials)),
@@ -96,11 +111,28 @@ export function attrEditor(attrs, onChange = () => {}) {
     h('div.field', h('label', '保暖度'), scale('warmth')),
     h('div.field', h('label', '正式度'), scale('formality')),
     h('div.field', h('label', '適合場合'), chipToggle(t.occasions, 'occasions')),
+  );
+  const buy = fold('item-buy', '購買資訊', buySummary,
     h('div.two-col',
       h('div.field', h('label', '品牌'), h('input.input', { value: attrs.brand || '', oninput: (e) => set('brand', e.target.value || null) })),
-      h('div.field', h('label', '價格'), h('input.input', { value: attrs.price ?? '', inputmode: 'decimal', placeholder: '算每次穿著成本用',
+      h('div.field', h('label', '價格'), h('input.input', { value: attrs.price ?? '', inputmode: 'decimal', placeholder: '例如 590',
         oninput: (e) => set('price', e.target.value.trim() || null) })),
     ),
+    h('div.field', h('label', '在哪裡買'), storeIn, storeList),
+    h('div.field', h('label', '商品連結'), linkIn),
+  );
+  const origSet = set;
+  set = (k, v) => { origSet(k, v); more.update(); buy.update(); };
+
+  wrap.append(
+    h('div.field', nameIn),
+    h('div.two-col',
+      h('div.field', h('label', '類別'), catSel),
+      h('div.field', h('label', '品項'), subIn, subList),
+    ),
+    colors,
+    more,
+    buy,
   );
   if (attrs.category === '內衣') {
     const vis = h('button.chip' + (attrs.visible ? '.on' : ''), {

@@ -1,5 +1,5 @@
 // 衣櫃：分類瀏覽、搜尋、篩選，點一件看詳細與修改。
-import { h, icon, sheet, toast, confirmSheet, imgUrl, colorDot, fmtDate, daysSince } from '../ui.js';
+import { h, icon, sheet, toast, confirmSheet, imgUrl, colorDot, fmtDate, daysSince, fold } from '../ui.js';
 import { openTryOn, tryOnAvailable } from '../tryon.js';
 import { state, tax, CAT_META, upsertItem, removeItem } from '../state.js';
 import { api, switchProfile } from '../api.js';
@@ -43,7 +43,7 @@ export function renderCloset(root) {
     t.categories.filter((c) => counts[c]).map((c) => catBtn(c, c === '洋裝連身' ? '洋裝' : c, counts[c])),
   );
   const search = h('label.search', icon('search', 'i-sm'), h('input.input', {
-    type: 'search', placeholder: '搜尋名稱、顏色、風格…', value: view.q,
+    type: 'search', placeholder: '搜尋名稱、顏色、品牌、店家…', value: view.q,
     oninput: (e) => { view.q = e.target.value.trim(); drawGrid(); },
   }));
   const filterBtn = h('button.btn.btn-ghost.btn-icon', { 'aria-label': '篩選與排序', onclick: () => openFilter(draw) }, icon('sliders-horizontal'));
@@ -59,7 +59,7 @@ export function renderCloset(root) {
     if (view.laundry) list = list.filter((i) => i.laundry);
     if (view.q) {
       const q = view.q.toLowerCase();
-      list = list.filter((i) => [i.name, i.subcategory, i.category, i.material, i.pattern, i.brand, ...(i.styles || []), ...(i.colors || []).map((c) => c.name)]
+      list = list.filter((i) => [i.name, i.subcategory, i.category, i.material, i.pattern, i.brand, i.store, ...(i.styles || []), ...(i.colors || []).map((c) => c.name)]
         .filter(Boolean).some((s) => String(s).toLowerCase().includes(q)));
     }
     const by = {
@@ -209,17 +209,60 @@ export function openItem(id) {
       },
     }, icon('washing-machine'));
 
-    const saveBtn = h('button.btn.btn-accent', { disabled: true, onclick: async () => {
+    // 儲存鈕：有改才出現，固定在面板底部
+    const saveBar = h('div.save-bar', { hidden: true });
+    const saveBtn = h('button.btn.btn-accent.btn-block', { onclick: async () => {
       saveBtn.disabled = true;
       try {
         const saved = await api.updateItem(it.id, dirty);
         upsertItem(saved); Object.assign(it, saved); dirty = {};
+        saveBar.hidden = true;
         toast('已儲存');
-      } catch (e) { toast(e.message, { error: true }); saveBtn.disabled = false; }
+      } catch (e) { toast(e.message, { error: true }); }
+      saveBtn.disabled = false;
     } }, icon('check', 'i-sm'), '儲存修改');
+    saveBar.append(saveBtn);
 
-    const editor = attrEditor(draft, (patch) => { Object.assign(dirty, patch); saveBtn.disabled = false; });
+    const editor = attrEditor(draft, (patch) => { Object.assign(dirty, patch); saveBar.hidden = false; });
     const idle = daysSince(it.lastWorn);
+
+    // 常用操作：一排小按鈕
+    const tool = (ic, label, props) => h(props.href ? 'a.tool' : 'button.tool', props, icon(ic), h('span', label));
+    const flattenTool = state.status?.flatten?.available && tool('wand-sparkles', it.flatStatus === 'pending' ? '整理中…' : it.images?.flat ? '重新整理' : 'AI 整理', {
+      disabled: it.flatStatus === 'pending',
+      onclick: async (e) => {
+        e.currentTarget.disabled = true;
+        try { const saved = await api.flatten(it.id); upsertItem(saved); Object.assign(it, saved); drawHero(); toast('已排入 AI 整理，完成後會自動換上'); }
+        catch (err) { toast(err.message, { error: true }); e.currentTarget.disabled = false; }
+      },
+    });
+    const tools = h('div.tools',
+      tool('sparkles', '用這件搭配', { href: `#/outfits?anchor=${it.id}`, onclick: () => close() }),
+      tryOnAvailable() && it.category !== '內衣' && tool('person-standing', '穿上試試', { onclick: () => openTryOn([it.id], it.name) }),
+      flattenTool,
+      it.link && tool('link', '商品頁', { href: it.link, target: '_blank', rel: 'noopener' }),
+    );
+
+    const moreActions = fold('item-more', '更多操作', '',
+      h('div.settings-list',
+        state.status?.engines?.local?.available && it.images?.context && h('button.btn.btn-ghost.btn-block.btn-sm', { onclick: async (e) => {
+          const ok = await confirmSheet({ title: '重新處理這件？', body: '用當初的照片重新去背、校正光線、辨識種類和顏色，再重新整理成商品圖。你改過的種類、顏色等屬性會被新的結果取代。', ok: '重新處理' });
+          if (!ok) return;
+          const btn = e.currentTarget; btn.disabled = true;
+          try { upsertItem(await api.redoItem(it.id)); close(); toast('已重新處理，商品圖整理好會自動換上'); }
+          catch (err) { toast(err.message, { error: true }); btn.disabled = false; }
+        } }, icon('refresh-cw', 'i-sm'), '重新去背與辨識'),
+        h('button.btn.btn-ghost.btn-block.btn-sm', { onclick: async () => {
+          try { upsertItem(await api.updateItem(it.id, { archived: true })); close(); toast('已封存：可以在「日誌」放回衣櫃'); }
+          catch (e) { toast(e.message, { error: true }); }
+        } }, icon('archive', 'i-sm'), '封存（不穿了，要賣掉或捐出）'),
+        h('button.btn.btn-danger.btn-block.btn-sm', { onclick: async () => {
+          const ok = await confirmSheet({ title: '刪除這件衣物？', body: `「${it.name}」和包含它的收藏穿搭都會刪除，無法復原。`, ok: '刪除', danger: true });
+          if (!ok) return;
+          try { await api.deleteItem(it.id); removeItem(it.id); close(); toast('已刪除'); } catch (e) { toast(e.message, { error: true }); }
+        } }, icon('trash-2', 'i-sm'), '刪除'),
+      ),
+    );
 
     return h('div',
       h('div.sheet-head', h('span.eyebrow', [it.category, it.subcategory].filter(Boolean).join(' · ')),
@@ -232,39 +275,11 @@ export function openItem(id) {
           ? h('div.stat', h('b', fmtMoney(costPerWear(it))), h('span', '每次穿著成本'))
           : h('div.stat', h('b', fmtDate(it.createdAt).replace('月', '/').replace('日', '')), h('span', '加入日期')),
       ),
-      state.status?.flatten?.available && h('button.btn.btn-ghost.btn-block.btn-sm', {
-        style: { marginTop: '10px' }, disabled: it.flatStatus === 'pending',
-        onclick: async (e) => {
-          e.currentTarget.disabled = true;
-          try { const saved = await api.flatten(it.id); upsertItem(saved); Object.assign(it, saved); drawHero(); toast('已排入 AI 整理，完成後會自動換上'); }
-          catch (err) { toast(err.message, { error: true }); e.currentTarget.disabled = false; }
-        },
-      }, icon('wand-sparkles', 'i-sm'), it.flatStatus === 'pending' ? 'AI 整理中…' : it.images?.flat ? '重新整理（換一張）' : 'AI 整理成商品圖'),
+      tools,
       it.flatStatus === 'failed' && h('p.note', '上次整理失敗，可以再試一次。'),
-      tryOnAvailable() && it.category !== '內衣' && h('button.btn.btn-ghost.btn-block.btn-sm', { style: { marginTop: '8px' }, onclick: () => openTryOn([it.id], it.name) },
-        icon('person-standing', 'i-sm'), '穿在我身上試試'),
-      it.link && h('a.chip', { href: it.link, target: '_blank', rel: 'noopener', style: { marginTop: '8px' } }, icon('link', 'i-sm'), it.brand || '商品連結'),
       editor,
-      h('div.detail-actions',
-        h('a.btn', { href: `#/outfits?anchor=${it.id}`, onclick: () => close() }, icon('sparkles', 'i-sm'), '用這件搭配'),
-        saveBtn,
-      ),
-      state.status?.engines?.local?.available && it.images?.context && h('button.btn.btn-ghost.btn-block', { style: { marginTop: '12px' }, onclick: async (e) => {
-        const ok = await confirmSheet({ title: '重新處理這件？', body: '用當初的照片重新去背、校正光線、辨識種類和顏色，再重新整理成商品圖。你改過的種類、顏色等屬性會被新的結果取代。', ok: '重新處理' });
-        if (!ok) return;
-        const btn = e.currentTarget; btn.disabled = true;
-        try { upsertItem(await api.redoItem(it.id)); close(); toast('已重新處理，商品圖整理好會自動換上'); }
-        catch (err) { toast(err.message, { error: true }); btn.disabled = false; }
-      } }, icon('refresh-cw', 'i-sm'), '重新去背與辨識'),
-      h('button.btn.btn-ghost.btn-block', { style: { marginTop: '8px' }, onclick: async () => {
-        try { upsertItem(await api.updateItem(it.id, { archived: true })); close(); toast('已封存：可以在「日誌」放回衣櫃'); }
-        catch (e) { toast(e.message, { error: true }); }
-      } }, icon('archive', 'i-sm'), '封存（不穿了，要賣掉或捐出）'),
-      h('button.btn.btn-danger.btn-block', { style: { marginTop: '8px' }, onclick: async () => {
-        const ok = await confirmSheet({ title: '刪除這件衣物？', body: `「${it.name}」和包含它的收藏穿搭都會刪除，無法復原。`, ok: '刪除', danger: true });
-        if (!ok) return;
-        try { await api.deleteItem(it.id); removeItem(it.id); close(); toast('已刪除'); } catch (e) { toast(e.message, { error: true }); }
-      } }, icon('trash-2', 'i-sm'), '刪除'),
+      moreActions,
+      saveBar,
     );
   });
 }

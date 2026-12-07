@@ -32,7 +32,7 @@ export function resetDemo() {
 }
 
 const EDITABLE = ['name', 'category', 'subcategory', 'colors', 'pattern', 'material', 'styles', 'sleeve', 'warmth', 'formality',
-  'seasons', 'occasions', 'visible', 'notes', 'favorite', 'brand', 'price', 'link', 'archived', 'laundry'];
+  'seasons', 'occasions', 'visible', 'notes', 'favorite', 'brand', 'price', 'store', 'link', 'archived', 'laundry'];
 
 function recountWears() {
   const count = new Map(), last = new Map();

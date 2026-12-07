@@ -110,3 +110,29 @@ export function daysSince(d) {
   if (!d) return null;
   return Math.floor((Date.now() - new Date(d).getTime()) / 864e5);
 }
+
+// ---------- 可收合的區塊（衣物屬性、設定頁）：記得使用者上次打開哪些 ----------
+const FOLD_KEY = 'cabine-folds';
+const openFolds = (() => { try { return new Set(JSON.parse(localStorage.getItem(FOLD_KEY)) || []); } catch { return new Set(); } })();
+
+/**
+ * 可收合的區塊：標題列顯示目前的摘要，點開才看到全部欄位。
+ * @param key 記住打開狀態用（同一個 key 的區塊一起記）
+ * @param title 標題
+ * @param summary 摘要文字（已翻譯），或回傳摘要的函式（回傳的 update() 會重算）
+ * @returns 元素，el.update() 重新計算摘要
+ */
+export function fold(key, title, summary, ...body) {
+  const sum = h('span.fold-sum');
+  const update = () => { sum.textContent = typeof summary === 'function' ? summary() : (summary || ''); };
+  update();
+  const el = h('details.fold', {
+    open: openFolds.has(key),
+    ontoggle: () => {
+      if (el.open) openFolds.add(key); else openFolds.delete(key);
+      try { localStorage.setItem(FOLD_KEY, JSON.stringify([...openFolds])); } catch { /* 存不了就算了 */ }
+    },
+  }, h('summary', h('span.fold-title', title), sum, icon('chevron-right', 'i-sm fold-chev')), h('div.fold-body', body));
+  el.update = update;
+  return el;
+}
