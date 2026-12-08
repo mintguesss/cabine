@@ -7,7 +7,7 @@ import { renderAdd } from './views/add.js';
 import { renderOutfits } from './views/outfits.js';
 import { renderJournal } from './views/journal.js';
 import { renderSettings } from './views/settings.js';
-import { t, translateStatic } from './i18n.js';
+import { t, translateStatic, lang, setLang } from './i18n.js';
 
 translateStatic();
 
@@ -119,13 +119,18 @@ function httpsBar() {
 // 線上試用版：上方一條說明，可以把示範衣櫃還原
 function demoBar() {
   const bar = h('div.demo-bar',
-    h('span', '線上試用版：示範衣櫃，改動只存在這個瀏覽器。拍照辨識、AI 整理和試穿要安裝在自己的電腦。'),
+    h('span', '線上試用版：示範衣櫃，改動只存在這個瀏覽器。新增頁有辨識展示，收藏的穿搭有試穿結果；要用自己的照片，請安裝在自己的電腦。'),
     h('span.demo-bar-actions',
       h('button.btn-link', { onclick: async () => { (await import('./demo.js')).resetDemo(); await loadAll(); route(); toast('已還原示範衣櫃'); } }, '還原'),
       h('a.btn-link', { href: 'https://github.com/mintguesss/cabine', target: '_blank', rel: 'noopener' }, '安裝 Cabine'),
       h('a.btn-link', { href: 'https://github.com/mintguesss/cabine/blob/main/docs/CREDITS.md', target: '_blank', rel: 'noopener' }, '照片來源'),
     ));
   document.querySelector('.topbar').after(bar);
+  // 第一次來的人不會想到去設定頁換語言：頂欄直接放切換
+  const other = lang === 'zh' ? ['en', 'EN'] : ['zh', '中文'];
+  document.querySelector('.topbar-right').prepend(h('button.engine-pill.lang-pill', {
+    onclick: () => setLang(other[0]), 'aria-label': lang === 'zh' ? 'Switch to English' : '切換成繁體中文', lang: other[0] === 'zh' ? 'zh-Hant' : 'en',
+  }, icon('languages', 'i-sm'), other[1]));
 }
 
 (async () => {

@@ -125,7 +125,7 @@ export function renderSettings(root, refreshStatus) {
     !demo && fold('set-flatten', 'AI 整理成商品圖', st?.flatten?.available
       ? [st.flatten.auto ? t('自動整理') : t('手動整理'), missing ? t('還沒整理 {n} 件', { n: missing }) : ''].filter(Boolean).join('・')
       : t('沒有安裝'), flattenPanel(st, root, refreshStatus)),
-    st?.tryon?.available && fold('set-tryon', '虛擬試穿', [st.tryon.photo ? t('已設定全身照') : t('還沒有全身照'), (st.tryon.candidates || 1) === 3 ? t('精選') : t('快速')].join('・'),
+    !demo && st?.tryon?.available && fold('set-tryon', '虛擬試穿', [st.tryon.photo ? t('已設定全身照') : t('還沒有全身照'), (st.tryon.candidates || 1) === 3 ? t('精選') : t('快速')].join('・'),
       bodyPhotoPanel(redraw),
       h('div.kv', { style: { marginTop: '10px' } }, h('span', '試穿品質'),
         h('div.seg', [[1, '快速'], [3, '精選']].map(([n, l]) => h('button', { 'aria-pressed': String((st.tryon.candidates || 1) === n), onclick: async () => {

@@ -4,7 +4,7 @@ import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip, planWeek,
 import { t } from './i18n.js';
 
 const KEY = 'cabine-demo-v1';
-let db = null, taxonomy = null;
+let db = null, taxonomy = null, base = null;
 
 class DemoError extends Error {
   constructor(message, status = 400) { super(message); this.status = status; }
@@ -17,9 +17,10 @@ async function load() {
     fetch('demo/closet.json').then((r) => r.json()),
     fetch('demo/taxonomy.json').then((r) => r.json()),
   ]);
-  taxonomy = tx;
+  taxonomy = tx; base = closet;
   try { db = JSON.parse(localStorage.getItem(KEY)); } catch { db = null; }
-  if (!db?.items) db = { ...structuredClone(closet), settings: {} };
+  // 示範衣櫃換過（version 不同）就丟掉這個瀏覽器存的舊版本，不然會一直看到以前的衣服
+  if (!db?.items || db.version !== closet.version) db = { ...structuredClone(closet), settings: {} };
 }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* 空間不夠就算了 */ } };
 const prefs = () => buildPrefs(db.feedback, db.wears);
@@ -44,13 +45,17 @@ function recountWears() {
 }
 
 const owned = () => db.items.filter((i) => !i.wish);
+const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 試用版的試穿：只有事先用 FLUX 畫好的（示範收藏穿搭的封面），其他組合請使用者安裝
+const tryonFor = (itemIds) => (base.tryons || []).find((x) => sameSet(x.itemIds, itemIds));
 const routes = [
   ['GET', /^\/api\/status$/, () => ({
     auth: 'ok', passwordSet: false, demo: true,
     engines: { local: { available: false, devices: null, note: null }, claude: { available: false, usage: null } },
     engine: 'demo',
     flatten: { available: false, queued: 0, auto: false },
-    tryon: { available: false, photo: null },
+    tryon: { available: !!base.body, photo: base.body ? 'images/' + base.body : null, candidates: 1 },
     season: seasonOf(), calendar: '', taxonomy, body: db.settings.body || null,
     laundryRemind: db.settings.laundryRemind !== false, washAfter: washRules(db.settings.washAfter),
   })],
@@ -94,6 +99,31 @@ const routes = [
     if (!days.length) throw new DemoError(t('至少要一天'));
     return planTrip(owned(), { days, occasion: b.occasion || '旅行', prefs: prefs() });
   }],
+  ['POST', /^\/api\/items$/, ({ tempId, attrs = {} }) => {
+    // 辨識展示的結果存進衣櫃：圖片就是展示照片切出來的那幾張
+    if (!/^scan-[\w-]+$/.test(tempId || '')) throw NEEDS_INSTALL();
+    const keep = Object.fromEntries(EDITABLE.filter((k) => k in attrs).map((k) => [k, attrs[k]]));
+    const now = new Date().toISOString();
+    const it = {
+      visible: true, seasons: [], occasions: [], styles: [], colors: [], ...keep, id: id(),
+      images: { thumb: tempId + '-thumb.webp', cutout: tempId + '-cutout.webp' }, wearCount: 0, lastWorn: null, createdAt: now, updatedAt: now,
+    };
+    db.items.unshift(it);
+    return it;
+  }],
+  ['POST', /^\/api\/tryon\/prepare$/, () => ({ ok: true })],
+  ['POST', /^\/api\/tryon$/, async ({ itemIds = [], seed = 0 }) => {
+    const hit = tryonFor(itemIds);
+    if (!hit) throw new DemoError(t('試用版只準備了「穿搭 → 收藏」那幾套的試穿結果。安裝在自己的電腦，任何穿搭都能試穿。'));
+    await sleep(1600);
+    return { url: 'images/' + hit.files[seed % hit.files.length] };
+  }],
+  ['POST', /^\/api\/outfits\/cover$/, ({ itemIds = [], tryon = '', name = '' }) => {
+    let o = db.outfits.find((x) => sameSet(x.itemIds, itemIds));
+    if (!o) { o = { id: id(), itemIds, name, note: '', occasion: null, createdAt: new Date().toISOString() }; db.outfits.unshift(o); }
+    o.cover = String(tryon).replace(/^images\//, '');
+    return o;
+  }],
   ['GET', /^\/api\/outfits$/, () => db.outfits],
   ['POST', /^\/api\/outfits$/, ({ itemIds, name = '', note = '', occasion = null }) => {
     if (!itemIds?.length) throw new DemoError(t('穿搭至少要有一件衣物'));
@@ -126,10 +156,27 @@ export async function demoReq(method, url, body = {}) {
   for (const [m, re, fn] of routes) {
     const hit = m === method && pathname.match(re);
     if (!hit) continue;
-    const data = fn(body || {}, hit.slice(1));
+    const data = await fn(body || {}, hit.slice(1));
     if (method !== 'GET') save();
     return structuredClone(data);
   }
   throw NEEDS_INSTALL();
 }
 export { NEEDS_INSTALL };
+
+/** 試用版的辨識展示：示範照片的清單（在真的 Cabine 上辨識時錄下的進度，見 scripts/build-demo.mjs）。 */
+export const demoScans = () => fetch('demo/scans.json').then((r) => (r.ok ? r.json() : []));
+
+/** 重播錄下的辨識進度，速度照實際的來，但整段最長 6.5 秒。 */
+export async function demoAnalyze({ scan }, onEvent, signal) {
+  const s = (await demoScans()).find((x) => x.id === scan);
+  if (!s) throw NEEDS_INSTALL();
+  const k = Math.min(1, 6500 / (s.events.at(-1)?.t || 1));
+  const t0 = Date.now();
+  for (const { t: at, ...ev } of s.events) {
+    const wait = at * k - (Date.now() - t0);
+    if (wait > 0) await sleep(wait);
+    if (signal?.aborted) return;
+    onEvent(ev.type === 'photo' ? { ...ev, preview: 'images/' + s.photo } : ev);
+  }
+}

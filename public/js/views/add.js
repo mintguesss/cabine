@@ -55,7 +55,7 @@ export function renderAdd(root) {
   const linkForm = h('form.link-form', { onsubmit: (e) => { e.preventDefault(); if (DEMO) return toast('線上試用版不能用這個功能：在自己的電腦安裝 Cabine，就能拍照辨識、AI 整理和試穿。', { error: true }); const u = linkIn.value.trim(); if (u) start({ url: u }, root); } },
     linkIn, h('button.btn', { type: 'submit' }, icon('arrow-right', 'i-sm')));
 
-  const DEMO_MSG = '線上試用版不能用這個功能：在自己的電腦安裝 Cabine，就能拍照辨識、AI 整理和試穿。';
+  const DEMO_MSG = '試用版不能上傳照片：點上面的示範照片看辨識，或在自己的電腦安裝 Cabine。';
   function pick(files) {
     if (DEMO) return toast(DEMO_MSG, { error: true });
     queue = [...files];
@@ -68,6 +68,7 @@ export function renderAdd(root) {
       h('p.lede', toWish ? '貼商品連結最方便，也可以拍店裡試穿或吊牌的照片。存進來後看看能跟衣櫃裡幾件搭、穿起來怎樣。' : '拍一件或一整堆都可以，會自動找出每一件、去背並辨識顏色、材質與風格。'),
       destSeg(() => renderAdd(root)),
     ),
+    DEMO && !toWish ? demoScanPicker(root) : null,
     h('div.source-grid',
       h('button.source.source-hero', { onclick: () => (DEMO ? pick([]) : camera.click()) },
         h('span.src-icon', icon('camera', 'i-lg')),
@@ -104,6 +105,18 @@ export function renderAdd(root) {
   }).catch(() => {});
 }
 
+/** 試用版：示範照片，點了就重播在真的 Cabine 上辨識它的過程 */
+function demoScanPicker(root) {
+  const grid = h('div.demo-scan-grid');
+  import('../demo.js').then(({ demoScans }) => demoScans()).then((list) => grid.replaceChildren(...list.map((sc) => h('button.demo-scan', {
+    onclick: () => start({ scan: sc.id, image: 'images/' + sc.photo }, root),
+  }, h('img', { src: 'images/' + sc.photo, alt: '', loading: 'lazy' }), h('span', sc.label))))).catch(() => {});
+  return h('section.demo-scans',
+    h('div.demo-scans-head', h('span.eyebrow', '試用版'), h('b', '點一張照片，看 Cabine 怎麼辨識')),
+    h('p.note', '這些照片真的在本機辨識過，這裡重播當時的過程：找出每一件、去背、寫好品項和顏色。辨識完可以加進示範衣櫃。'),
+    grid);
+}
+
 const tip = (n, title, body) => h('div.tip', h('span.tip-num', n), h('div', h('b', title), body));
 
 async function nextPhoto(root) {
@@ -117,6 +130,7 @@ function start(body, root) {
   session = { photo: null, w: 0, h: 0, imageId: null, boxes: [], results: [], product: null, running: true, stage: '上傳中…', active: null, drawing: false, error: null, pending: 0 };
   if (body.image) session.photo = body.image;
   renderSession(root);
+  window.scrollTo(0, 0);
   abort = new AbortController();
   const engine = state.status?.engine;
   analyze({ ...body, engine }, (ev) => onEvent(ev, root), abort.signal).catch((e) => {
@@ -175,7 +189,7 @@ function renderSession(root) {
   const bar = h('div.stage-bar',
     h('div.progress-text', busy, s.error || s.stage),
     h('div', { style: { display: 'flex', gap: '8px' } },
-      s.imageId && !s.running && h('button.btn.btn-ghost.btn-sm', {
+      s.imageId && !s.running && !DEMO && h('button.btn.btn-ghost.btn-sm', {
         onclick: () => { s.drawing = !s.drawing; renderSession(root); },
         'aria-pressed': String(s.drawing),
       }, icon('square-dashed', 'i-sm'), s.drawing ? '取消框選' : '手動框選'),

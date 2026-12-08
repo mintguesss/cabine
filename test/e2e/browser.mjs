@@ -275,8 +275,9 @@ await step('尺寸：填身材數據和尺寸表，衣物頁建議尺寸', async
 
 await step('日誌：錢花在哪裡（依店家／品牌）', async () => {
   const all = await api('/api/items');
-  await api('/api/items/' + all[0].id, 'PATCH', { store: 'A 店', price: 10000 });
-  await api('/api/items/' + all[1].id, 'PATCH', { store: 'B 店', price: 3000 });
+  const top = 3 * Math.max(1000, ...all.map((i) => i.price || 0)); // 比示範衣櫃裡最貴的還貴
+  await api('/api/items/' + all[0].id, 'PATCH', { store: 'A 店', price: top });
+  await api('/api/items/' + all[1].id, 'PATCH', { store: 'B 店', price: Math.round(top / 3) });
   await fresh('#/journal');
   await waitFor(() => js("return document.querySelector('.spend .spend-row') != null"), 8000, '花費面板');
   const first = await js("return document.querySelector('.spend .spend-row b').textContent");
@@ -345,6 +346,23 @@ await step('試用版顯示示範衣櫃、推薦可以用', async () => {
   await waitFor(() => $count('article.card'), 15000, '試用版衣物卡片');
   await go(`http://localhost:${DEMO_PORT}/#/outfits`);
   await waitFor(() => $count('.look .look-canvas .piece'), 15000, '試用版穿搭卡');
+});
+
+await step('試用版：示範照片的辨識重播、存進衣櫃、收藏穿搭的試穿', async () => {
+  const before = await js("return JSON.parse(localStorage.getItem('cabine-demo-v1')).items.length");
+  await go(`http://localhost:${DEMO_PORT}/#/add`);
+  await waitFor(() => $count('.demo-scan'), 10000, '示範照片');
+  await js("document.querySelector('.demo-scan').click()");
+  await waitFor(() => js("return !document.querySelector('.scan') && document.querySelectorAll('.result img').length > 0"), 15000, '辨識結果');
+  assert(await js("return [...document.querySelectorAll('.result img')].every((i) => i.complete && i.naturalWidth > 0)"), '辨識結果的圖片沒有載入');
+  await js("document.querySelector('.add-save .btn-accent').click()");
+  await waitFor(() => js(`return JSON.parse(localStorage.getItem('cabine-demo-v1')).items.length > ${before}`), 8000, '存進示範衣櫃');
+  await go(`http://localhost:${DEMO_PORT}/#/outfits`);
+  await waitFor(() => $count('.tabs-inline button'), 8000, '穿搭分頁');
+  await js("document.querySelectorAll('.tabs-inline button')[1].click()");
+  await waitFor(() => $count('.look-cover img'), 8000, '收藏穿搭的試穿封面');
+  await js("[...document.querySelector('.look').querySelectorAll('button')].find((b) => /試穿|Try on/.test(b.textContent)).click()");
+  await waitFor(() => js("const i = document.querySelector('.sheet img.tryon-result'); return !!(i && i.complete && i.naturalWidth)"), 10000, '試穿結果');
 });
 
 // ---------- 收尾 ----------

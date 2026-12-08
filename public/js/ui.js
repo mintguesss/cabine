@@ -104,7 +104,8 @@ export const imgUrl = (item, kind) => {
   const k = kind || (item.images?.flat ? 'flat' : 'thumb');
   return item.images?.[k] ? `images/${item.images[k]}` : '';
 };
-export const tempUrl = (tempId, kind = 'thumb') => `/api/tmp/${tempId}/${kind}`;
+// 試用版的辨識展示：切出來的圖事先放在 images/（scan-…-thumb.webp）
+export const tempUrl = (tempId, kind = 'thumb') => (window.CABINE_DEMO ? `images/${tempId}-${kind}.webp` : `/api/tmp/${tempId}/${kind}`);
 
 export function colorDot(c, palette) {
   return h('span.swatch', { style: { background: c.hex || palette?.[c.name] || '#999' }, title: c.name });

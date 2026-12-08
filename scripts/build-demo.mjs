@@ -14,14 +14,21 @@ const DEMO = path.join(root, 'demo');
 if (process.argv[2] === '--snapshot') {
   const src = path.resolve(process.argv[3] || 'demo-data');
   const db = JSON.parse(fs.readFileSync(path.join(src, 'closet.json'), 'utf8'));
-  fs.rmSync(DEMO, { recursive: true, force: true });
+  // demo/scans（辨識展示）是另外錄的，不在這裡清掉
+  fs.rmSync(path.join(DEMO, 'images'), { recursive: true, force: true });
   fs.mkdirSync(path.join(DEMO, 'images'), { recursive: true });
+  const copy = (f) => fs.copyFileSync(path.join(src, 'images', f), path.join(DEMO, 'images', f));
   const ids = new Set(db.items.map((i) => i.id));
-  for (const it of db.items) {
-    for (const f of Object.values(it.images || {})) fs.copyFileSync(path.join(src, 'images', f), path.join(DEMO, 'images', f));
-  }
+  for (const it of db.items) for (const f of Object.values(it.images || {})) copy(f);
   const keep = (list) => (list || []).filter((x) => x.itemIds.every((id) => ids.has(id)));
-  const out = { items: db.items, outfits: keep(db.outfits), wears: keep(db.wears), feedback: keep(db.feedback) };
+  const outfits = keep(db.outfits);
+  // 示範用的全身照（虛構模特兒）和收藏穿搭的試穿封面：試用版的試穿就是顯示這些
+  // 改名成 demo-model.jpg：me-*.jpg 是使用者自己的全身照
+  const body = db.settings?.bodyPhoto ? 'demo-model.jpg' : null;
+  if (body) fs.copyFileSync(path.join(src, 'images', db.settings.bodyPhoto), path.join(DEMO, 'images', body));
+  for (const o of outfits) if (o.cover) copy(o.cover);
+  const tryons = body ? outfits.filter((o) => o.cover).map((o) => ({ itemIds: o.itemIds, files: [o.cover] })) : [];
+  const out = { version: Date.now().toString(36), items: db.items, outfits, wears: keep(db.wears), feedback: keep(db.feedback), body, tryons };
   fs.writeFileSync(path.join(DEMO, 'closet.json'), JSON.stringify(out, null, 1) + '\n');
   console.log(`demo/：${db.items.length} 件衣物、${fs.readdirSync(path.join(DEMO, 'images')).length} 張圖`);
   process.exit(0);
@@ -42,6 +49,11 @@ for (const [, font, css] of fs.readFileSync(path.join(root, 'public', 'index.htm
 }
 fs.mkdirSync(path.join(out, 'demo'), { recursive: true });
 fs.copyFileSync(path.join(DEMO, 'closet.json'), path.join(out, 'demo', 'closet.json'));
+// 辨識展示：示範照片、切出來的圖（放進 images/）和錄下的進度
+if (fs.existsSync(path.join(DEMO, 'scans.json'))) {
+  fs.cpSync(path.join(DEMO, 'scans'), path.join(out, 'images'), { recursive: true });
+  fs.copyFileSync(path.join(DEMO, 'scans.json'), path.join(out, 'demo', 'scans.json'));
+}
 
 // 推薦邏輯直接用伺服器那份；colors.js 會載入 sharp，瀏覽器只需要色票和 Lab 換算
 const lib = path.join(out, 'js', 'demo-lib');

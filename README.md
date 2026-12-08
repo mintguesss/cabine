@@ -16,6 +16,8 @@
   <a href="README.zh-TW.md">繁體中文</a>
 </p>
 
+<p align="center"><sub>The demo runs in your browser: try recognition on sample photos, today's outfits and saved try-ons. No sign-up.</sub></p>
+
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1c1813?style=flat-square" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/node-22.9%2B-1c1813?style=flat-square" alt="Node 22.9+">
@@ -26,7 +28,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/screens.jpg" width="100%" alt="Closet, today's outfits, virtual try-on and journal">
+  <img src="docs/images/screens.jpg" width="100%" alt="Closet, photo recognition, today's outfits and virtual try-on">
 </p>
 
 <br>
@@ -66,7 +68,7 @@ Outfits from clothes you actually own, picked for the local weather, your calend
 
 ### Try it on before you get dressed
 
-<img src="docs/images/try-on.jpg" align="right" width="46%" alt="A full-body photo and the same person wearing a camel coat outfit">
+<img src="docs/images/try-on.jpg" align="right" width="46%" alt="A full-body photo and the same person wearing a charcoal coat outfit">
 
 Upload one full-body photo, then tap **Try on** on any outfit (10–20 s on a 12 GB GPU). Face, hair, pose and background stay; only the clothes change. *Best of 3* draws three versions and keeps the closest. Save a favourite as the outfit's cover.
 

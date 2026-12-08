@@ -1,259 +1,30 @@
 {
+ "version": "mxdyl2kb",
  "items": [
   {
-   "name": "駝色羊毛大衣",
-   "category": "外套",
-   "subcategory": "大衣",
+   "name": "黑色皮錶帶手錶",
+   "category": "配件",
+   "subcategory": "手錶",
    "colors": [
     {
-     "name": "駝色",
-     "hex": "#a87b4f",
-     "share": 0.9
-    }
-   ],
-   "pattern": "素色",
-   "material": "毛呢",
-   "styles": [
-    "極簡"
-   ],
-   "sleeve": "長袖",
-   "warmth": 5,
-   "formality": 4,
-   "seasons": [
-    "冬"
-   ],
-   "occasions": [
-    "上班",
-    "約會",
-    "正式場合"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "3a20b80864f9833a",
-   "images": {
-    "cutout": "3a20b80864f9833a-cutout.webp",
-    "thumb": "3a20b80864f9833a-thumb.webp",
-    "context": "3a20b80864f9833a-context.jpg",
-    "flat": "3a20b80864f9833a-flat-mxdv7vy6.webp"
-   },
-   "createdAt": "2026-12-06T10:00:00.000Z",
-   "wearCount": 7,
-   "lastWorn": "2026-12-05",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.172Z",
-   "price": 6800
-  },
-  {
-   "name": "米白麻花毛衣",
-   "category": "上衣",
-   "subcategory": "毛衣",
-   "colors": [
-    {
-     "name": "米白",
-     "hex": "#efe6d6",
-     "share": 0.9
-    }
-   ],
-   "pattern": "素色",
-   "material": "針織",
-   "styles": [
-    "學院"
-   ],
-   "sleeve": "長袖",
-   "warmth": 5,
-   "formality": 2,
-   "seasons": [
-    "秋",
-    "冬"
-   ],
-   "occasions": [
-    "日常",
-    "旅行"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "6e95d0bbc0fd5eba",
-   "images": {
-    "cutout": "6e95d0bbc0fd5eba-cutout.webp",
-    "thumb": "6e95d0bbc0fd5eba-thumb.webp",
-    "context": "6e95d0bbc0fd5eba-context.jpg",
-    "flat": "6e95d0bbc0fd5eba-flat-mxdve6ym.webp"
-   },
-   "createdAt": "2026-12-06T09:00:00.000Z",
-   "wearCount": 4,
-   "lastWorn": "2026-12-05",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.228Z",
-   "price": 3280
-  },
-  {
-   "name": "卡其風衣",
-   "category": "外套",
-   "subcategory": "風衣",
-   "colors": [
-    {
-     "name": "卡其",
-     "hex": "#b39b6b",
-     "share": 0.9
-    }
-   ],
-   "pattern": "素色",
-   "material": "棉",
-   "styles": [
-    "韓系",
-    "極簡"
-   ],
-   "sleeve": "長袖",
-   "warmth": 3,
-   "formality": 3,
-   "seasons": [
-    "春",
-    "秋"
-   ],
-   "occasions": [
-    "上班",
-    "約會"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "c3f60a0ae33ae3ab",
-   "images": {
-    "cutout": "c3f60a0ae33ae3ab-cutout.webp",
-    "thumb": "c3f60a0ae33ae3ab-thumb.webp",
-    "context": "c3f60a0ae33ae3ab-context.jpg",
-    "flat": "c3f60a0ae33ae3ab-flat-mxdvyars.webp"
-   },
-   "createdAt": "2026-12-06T08:00:00.000Z",
-   "wearCount": 4,
-   "lastWorn": "2026-12-02",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.182Z",
-   "price": 5200
-  },
-  {
-   "name": "象牙白絲質女衫",
-   "category": "上衣",
-   "subcategory": "女衫",
-   "colors": [
-    {
-     "name": "米白",
-     "hex": "#efe6d6",
-     "share": 0.9
-    }
-   ],
-   "pattern": "素色",
-   "material": "緞面",
-   "styles": [
-    "極簡",
-    "韓系"
-   ],
-   "sleeve": "長袖",
-   "warmth": 2,
-   "formality": 3,
-   "seasons": [
-    "春",
-    "夏",
-    "秋"
-   ],
-   "occasions": [
-    "上班",
-    "約會"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "014b8a2f0c621c2c",
-   "images": {
-    "cutout": "014b8a2f0c621c2c-cutout.webp",
-    "thumb": "014b8a2f0c621c2c-thumb.webp",
-    "context": "014b8a2f0c621c2c-context.jpg",
-    "flat": "014b8a2f0c621c2c-flat-mxdw003t.webp"
-   },
-   "createdAt": "2026-12-06T07:00:00.000Z",
-   "wearCount": 3,
-   "lastWorn": "2026-12-01",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.213Z",
-   "price": 2680
-  },
-  {
-   "name": "黑色西裝外套",
-   "category": "外套",
-   "subcategory": "西裝外套",
-   "colors": [
-    {
-     "hex": "#16191d",
      "name": "黑",
-     "share": 0.92
+     "hex": "#1a1a1a",
+     "share": 0.9
     },
     {
-     "hex": "#32353c",
-     "name": "炭灰",
-     "share": 0.06
-    }
-   ],
-   "pattern": "素色",
-   "material": "毛呢",
-   "styles": [
-    "中性",
-    "極簡"
-   ],
-   "sleeve": "無袖",
-   "warmth": 2,
-   "formality": 4,
-   "seasons": [
-    "春",
-    "夏",
-    "秋",
-    "冬"
-   ],
-   "occasions": [
-    "上班",
-    "約會",
-    "正式場合"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "be0e0d3adf57457f",
-   "images": {
-    "cutout": "be0e0d3adf57457f-cutout.webp",
-    "thumb": "be0e0d3adf57457f-thumb.webp",
-    "context": "be0e0d3adf57457f-context.jpg",
-    "flat": "be0e0d3adf57457f-flat-mxdvafaa.webp"
-   },
-   "createdAt": "2026-12-06T06:00:00.000Z",
-   "wearCount": 4,
-   "lastWorn": "2026-12-01",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.197Z",
-   "price": 4200
-  },
-  {
-   "name": "白色府綢襯衫",
-   "category": "上衣",
-   "subcategory": "襯衫",
-   "colors": [
-    {
-     "hex": "#f7f7f5",
-     "name": "白",
-     "share": 0.9,
-     "measuredName": "淺灰",
-     "measuredHex": "#cad1db"
-    },
-    {
-     "hex": "#a7a9a7",
      "name": "銀",
-     "share": 0.09
+     "hex": "#b8bcc2",
+     "share": 0.1
     }
    ],
    "pattern": "素色",
-   "material": "棉",
+   "material": "皮革",
    "styles": [
-    "中性",
     "極簡"
    ],
-   "sleeve": "長袖",
+   "sleeve": null,
    "warmth": 2,
-   "formality": 4,
+   "formality": 3,
    "seasons": [
     "春",
     "夏",
@@ -262,138 +33,33 @@
    ],
    "occasions": [
     "上班",
-    "約會",
-    "正式場合"
+    "約會"
    ],
    "visible": true,
    "baseLayer": false,
-   "id": "13df7ca1853372b9",
+   "id": "2d6bef5ece9e0294",
    "images": {
-    "cutout": "13df7ca1853372b9-cutout.webp",
-    "thumb": "13df7ca1853372b9-thumb.webp",
-    "context": "13df7ca1853372b9-context.jpg",
-    "flat": "13df7ca1853372b9-flat-mxdvbomr.webp"
+    "cutout": "2d6bef5ece9e0294-cutout.webp",
+    "thumb": "2d6bef5ece9e0294-thumb.webp",
+    "context": "2d6bef5ece9e0294-context.jpg",
+    "flat": "2d6bef5ece9e0294-flat-mxdy338k.webp"
    },
-   "createdAt": "2026-12-06T05:00:00.000Z",
+   "createdAt": "2026-12-06T02:00:00.000Z",
    "wearCount": 4,
-   "lastWorn": "2026-12-02",
+   "lastWorn": "2026-12-07",
    "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.206Z",
-   "price": 1880
+   "price": 68000,
+   "updatedAt": "2026-12-08T00:06:50.905Z"
   },
   {
-   "name": "黑色打褶寬褲",
-   "category": "下身",
-   "subcategory": "寬褲",
-   "colors": [
-    {
-     "hex": "#0c1116",
-     "name": "黑",
-     "share": 0.75
-    },
-    {
-     "hex": "#292e37",
-     "name": "炭灰",
-     "share": 0.23
-    }
-   ],
-   "pattern": "素色",
-   "material": "毛呢",
-   "styles": [
-    "極簡"
-   ],
-   "sleeve": null,
-   "warmth": 2,
-   "formality": 2,
-   "seasons": [
-    "春",
-    "夏",
-    "秋",
-    "冬"
-   ],
-   "occasions": [
-    "日常",
-    "旅行"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "456011470c570bc0",
-   "images": {
-    "cutout": "456011470c570bc0-cutout.webp",
-    "thumb": "456011470c570bc0-thumb.webp",
-    "context": "456011470c570bc0-context.jpg",
-    "flat": "456011470c570bc0-flat-mxdvj7bc.webp"
-   },
-   "createdAt": "2026-12-06T04:00:00.000Z",
-   "wearCount": 7,
-   "lastWorn": "2026-12-05",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.275Z",
-   "price": 2980
-  },
-  {
-   "name": "深藍直筒牛仔褲",
-   "category": "下身",
-   "subcategory": "牛仔褲",
-   "colors": [
-    {
-     "hex": "#4a6d94",
-     "name": "牛仔藍",
-     "share": 0.83,
-     "measuredName": "海軍藍",
-     "measuredHex": "#142232"
-    },
-    {
-     "hex": "#293c58",
-     "name": "海軍藍",
-     "share": 0.11
-    }
-   ],
-   "pattern": "素色",
-   "material": "丹寧",
-   "styles": [
-    "極簡",
-    "休閒"
-   ],
-   "sleeve": null,
-   "warmth": 3,
-   "formality": 2,
-   "seasons": [
-    "春",
-    "夏",
-    "秋",
-    "冬"
-   ],
-   "occasions": [
-    "日常",
-    "聚會",
-    "旅行"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "c39a30f0bef23239",
-   "images": {
-    "cutout": "c39a30f0bef23239-cutout.webp",
-    "thumb": "c39a30f0bef23239-thumb.webp",
-    "context": "c39a30f0bef23239-context.jpg",
-    "flat": "c39a30f0bef23239-flat-mxdvlqk7.webp"
-   },
-   "createdAt": "2026-12-06T03:00:00.000Z",
-   "wearCount": 7,
-   "lastWorn": "2026-12-04",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.306Z",
-   "price": 2580
-  },
-  {
-   "name": "黑色高領毛衣",
+   "name": "燕麥色喀什米爾高領毛衣",
    "category": "上衣",
    "subcategory": "高領毛衣",
    "colors": [
     {
-     "hex": "#121619",
-     "name": "黑",
-     "share": 0.97
+     "name": "奶茶",
+     "hex": "#c8ad8d",
+     "share": 0.9
     }
    ],
    "pattern": "素色",
@@ -403,53 +69,8 @@
    ],
    "sleeve": "長袖",
    "warmth": 5,
-   "formality": 2,
-   "seasons": [
-    "秋",
-    "冬"
-   ],
-   "occasions": [
-    "日常",
-    "旅行"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "63b16d05534e36b0",
-   "images": {
-    "cutout": "63b16d05534e36b0-cutout.webp",
-    "thumb": "63b16d05534e36b0-thumb.webp",
-    "context": "63b16d05534e36b0-context.jpg",
-    "flat": "63b16d05534e36b0-flat-mxdvfhlg.webp"
-   },
-   "createdAt": "2026-12-06T02:00:00.000Z",
-   "wearCount": 3,
-   "lastWorn": "2026-12-06",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.243Z",
-   "price": 2380
-  },
-  {
-   "name": "駝色百褶裙",
-   "category": "下身",
-   "subcategory": "百褶裙",
-   "colors": [
-    {
-     "name": "駝色",
-     "hex": "#a87b4f",
-     "share": 0.9
-    }
-   ],
-   "pattern": "素色",
-   "material": "聚酯纖維",
-   "styles": [
-    "韓系"
-   ],
-   "sleeve": null,
-   "warmth": 2,
    "formality": 3,
    "seasons": [
-    "春",
-    "夏",
     "秋",
     "冬"
    ],
@@ -459,160 +80,110 @@
    ],
    "visible": true,
    "baseLayer": false,
-   "id": "9688240d3f820b93",
+   "id": "f9025dc90d11f751",
    "images": {
-    "cutout": "9688240d3f820b93-cutout.webp",
-    "thumb": "9688240d3f820b93-thumb.webp",
-    "context": "9688240d3f820b93-context.jpg",
-    "flat": "9688240d3f820b93-flat-mxdvmzim.webp"
+    "cutout": "f9025dc90d11f751-cutout.webp",
+    "thumb": "f9025dc90d11f751-thumb.webp",
+    "context": "f9025dc90d11f751-context.jpg",
+    "flat": "f9025dc90d11f751-flat-mxdxx1tf.webp"
+   },
+   "createdAt": "2026-12-06T09:00:00.000Z",
+   "wearCount": 7,
+   "lastWorn": "2026-12-05",
+   "flatStatus": "done",
+   "price": 22800,
+   "updatedAt": "2026-12-08T00:06:50.890Z"
+  },
+  {
+   "name": "炭灰羊毛西裝褲",
+   "category": "下身",
+   "subcategory": "西裝褲",
+   "colors": [
+    {
+     "name": "炭灰",
+     "hex": "#3d3d3d",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "毛呢",
+   "styles": [
+    "老錢"
+   ],
+   "sleeve": null,
+   "warmth": 3,
+   "formality": 4,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "上班",
+    "約會",
+    "正式場合"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "f6564939918bed05",
+   "images": {
+    "cutout": "f6564939918bed05-cutout.webp",
+    "thumb": "f6564939918bed05-thumb.webp",
+    "context": "f6564939918bed05-context.jpg",
+    "flat": "f6564939918bed05-flat-mxdxvs31.webp"
+   },
+   "createdAt": "2026-12-06T05:00:00.000Z",
+   "wearCount": 7,
+   "lastWorn": "2026-12-06",
+   "flatStatus": "done",
+   "price": 18800,
+   "updatedAt": "2026-12-08T00:06:50.874Z"
+  },
+  {
+   "name": "黑色皮革托特包",
+   "category": "包包",
+   "subcategory": "托特包",
+   "colors": [
+    {
+     "name": "黑",
+     "hex": "#1a1a1a",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "皮革",
+   "styles": [
+    "極簡"
+   ],
+   "sleeve": null,
+   "warmth": 2,
+   "formality": 2,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "日常",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "a78d13437aa1d1ea",
+   "images": {
+    "cutout": "a78d13437aa1d1ea-cutout.webp",
+    "thumb": "a78d13437aa1d1ea-thumb.webp",
+    "context": "a78d13437aa1d1ea-context.jpg",
+    "flat": "a78d13437aa1d1ea-flat-mxdxukgg.webp"
    },
    "createdAt": "2026-12-06T01:00:00.000Z",
    "wearCount": 3,
    "lastWorn": "2026-12-06",
    "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.321Z",
-   "price": 2380
-  },
-  {
-   "name": "海軍藍V領毛衣",
-   "category": "上衣",
-   "subcategory": "毛衣",
-   "colors": [
-    {
-     "hex": "#273250",
-     "name": "海軍藍",
-     "share": 0.92
-    },
-    {
-     "hex": "#0e1220",
-     "name": "黑",
-     "share": 0.08
-    }
-   ],
-   "pattern": "素色",
-   "material": "針織",
-   "styles": [
-    "學院"
-   ],
-   "sleeve": "長袖",
-   "warmth": 5,
-   "formality": 2,
-   "seasons": [
-    "秋",
-    "冬"
-   ],
-   "occasions": [
-    "日常",
-    "旅行"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "28fba308231f1b5e",
-   "images": {
-    "cutout": "28fba308231f1b5e-cutout.webp",
-    "thumb": "28fba308231f1b5e-thumb.webp",
-    "context": "28fba308231f1b5e-context.jpg",
-    "flat": "28fba308231f1b5e-flat-mxdvhyqi.webp"
-   },
-   "createdAt": "2026-12-06T00:00:00.000Z",
-   "wearCount": 4,
-   "lastWorn": "2026-12-07",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.261Z",
-   "price": 2780
-  },
-  {
-   "name": "米白亞麻寬褲",
-   "category": "下身",
-   "subcategory": "寬褲",
-   "colors": [
-    {
-     "name": "米白",
-     "hex": "#efe6d6",
-     "share": 0.9
-    }
-   ],
-   "pattern": "素色",
-   "material": "亞麻",
-   "styles": [
-    "極簡",
-    "日系"
-   ],
-   "sleeve": null,
-   "warmth": 2,
-   "formality": 2,
-   "seasons": [
-    "春",
-    "夏",
-    "秋",
-    "冬"
-   ],
-   "occasions": [
-    "日常",
-    "旅行"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "a081a6ac7f08b03b",
-   "images": {
-    "cutout": "a081a6ac7f08b03b-cutout.webp",
-    "thumb": "a081a6ac7f08b03b-thumb.webp",
-    "context": "a081a6ac7f08b03b-context.jpg",
-    "flat": "a081a6ac7f08b03b-flat-mxdvkip3.webp"
-   },
-   "createdAt": "2026-12-05T23:00:00.000Z",
-   "wearCount": 4,
-   "lastWorn": "2026-12-07",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.290Z",
-   "price": 2280
-  },
-  {
-   "name": "黑色絲質細肩帶洋裝",
-   "category": "洋裝連身",
-   "subcategory": "細肩帶洋裝",
-   "colors": [
-    {
-     "hex": "#0e1013",
-     "name": "黑",
-     "share": 0.81
-    },
-    {
-     "hex": "#2b2f36",
-     "name": "炭灰",
-     "share": 0.18
-    }
-   ],
-   "pattern": "素色",
-   "material": "緞面",
-   "styles": [
-    "極簡"
-   ],
-   "sleeve": "無袖",
-   "warmth": 1,
-   "formality": 3,
-   "seasons": [
-    "夏"
-   ],
-   "occasions": [
-    "上班",
-    "約會"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "dcf7f1fd525313ad",
-   "images": {
-    "cutout": "dcf7f1fd525313ad-cutout.webp",
-    "thumb": "dcf7f1fd525313ad-thumb.webp",
-    "context": "dcf7f1fd525313ad-context.jpg",
-    "flat": "dcf7f1fd525313ad-flat-mxdvo7ri.webp"
-   },
-   "createdAt": "2026-12-05T22:00:00.000Z",
-   "wearCount": 1,
-   "lastWorn": "2026-11-21",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.337Z",
-   "price": 3680
+   "price": 46000,
+   "updatedAt": "2026-12-08T00:06:50.859Z"
   },
   {
    "name": "白色T恤",
@@ -620,11 +191,9 @@
    "subcategory": "T恤",
    "colors": [
     {
-     "hex": "#f7f7f5",
      "name": "白",
-     "share": 0.94,
-     "measuredName": "白",
-     "measuredHex": "#e1e3e5"
+     "hex": "#f7f7f5",
+     "share": 0.9
     }
    ],
    "pattern": "素色",
@@ -647,223 +216,19 @@
    ],
    "visible": true,
    "baseLayer": false,
-   "id": "24701bc3c9335100",
+   "id": "b59aa0859f602d13",
    "images": {
-    "cutout": "24701bc3c9335100-cutout.webp",
-    "thumb": "24701bc3c9335100-thumb.webp",
-    "context": "24701bc3c9335100-context.jpg",
-    "flat": "24701bc3c9335100-flat-mxdvgq2o.webp"
+    "cutout": "b59aa0859f602d13-cutout.webp",
+    "thumb": "b59aa0859f602d13-thumb.webp",
+    "context": "b59aa0859f602d13-context.jpg",
+    "flat": "b59aa0859f602d13-flat-mxdxu8w2.webp"
    },
-   "createdAt": "2026-12-05T21:00:00.000Z",
-   "wearCount": 7,
-   "lastWorn": "2026-12-07",
-   "flatStatus": "done",
-   "price": 690,
-   "updatedAt": "2026-12-07T23:14:58.259Z"
-  },
-  {
-   "name": "黑色樂福鞋",
-   "category": "鞋子",
-   "subcategory": "樂福鞋",
-   "colors": [
-    {
-     "hex": "#22272a",
-     "name": "黑",
-     "share": 0.61
-    },
-    {
-     "hex": "#65727a",
-     "name": "灰",
-     "share": 0.16
-    },
-    {
-     "hex": "#3e4446",
-     "name": "炭灰",
-     "share": 0.15
-    }
-   ],
-   "pattern": "素色",
-   "material": "皮革",
-   "styles": [
-    "極簡",
-    "中性"
-   ],
-   "sleeve": null,
-   "warmth": 2,
-   "formality": 3,
-   "seasons": [
-    "春",
-    "夏",
-    "秋",
-    "冬"
-   ],
-   "occasions": [
-    "上班",
-    "約會"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "1699b9c35e3c2449",
-   "images": {
-    "cutout": "1699b9c35e3c2449-cutout.webp",
-    "thumb": "1699b9c35e3c2449-thumb.webp",
-    "context": "1699b9c35e3c2449-context.jpg",
-    "flat": "1699b9c35e3c2449-flat-mxdvpgbv.webp"
-   },
-   "createdAt": "2026-12-05T20:00:00.000Z",
+   "createdAt": "2026-12-06T00:00:00.000Z",
    "wearCount": 4,
-   "lastWorn": "2026-12-05",
+   "lastWorn": "2026-11-30",
    "flatStatus": "done",
-   "price": 4800,
-   "updatedAt": "2026-12-07T23:14:58.352Z"
-  },
-  {
-   "name": "駝色麂皮短靴",
-   "category": "鞋子",
-   "subcategory": "短靴",
-   "colors": [
-    {
-     "name": "駝色",
-     "hex": "#a87b4f",
-     "share": 0.9
-    }
-   ],
-   "pattern": "素色",
-   "material": "麂皮",
-   "styles": [
-    "極簡"
-   ],
-   "sleeve": null,
-   "warmth": 4,
-   "formality": 3,
-   "seasons": [
-    "秋",
-    "冬"
-   ],
-   "occasions": [
-    "上班",
-    "約會"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "36f32ffe46cfdc66",
-   "images": {
-    "cutout": "36f32ffe46cfdc66-cutout.webp",
-    "thumb": "36f32ffe46cfdc66-thumb.webp",
-    "context": "36f32ffe46cfdc66-context.jpg",
-    "flat": "36f32ffe46cfdc66-flat-mxdvrxhs.webp"
-   },
-   "createdAt": "2026-12-05T19:00:00.000Z",
-   "wearCount": 3,
-   "lastWorn": "2026-12-06",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.383Z",
-   "price": 4580
-  },
-  {
-   "name": "黑色皮革托特包",
-   "category": "包包",
-   "subcategory": "托特包",
-   "colors": [
-    {
-     "hex": "#161615",
-     "name": "黑",
-     "share": 0.78
-    },
-    {
-     "hex": "#4c5058",
-     "name": "炭灰",
-     "share": 0.19
-    }
-   ],
-   "pattern": "素色",
-   "material": "皮革",
-   "styles": [
-    "極簡"
-   ],
-   "sleeve": null,
-   "warmth": 2,
-   "formality": 2,
-   "seasons": [
-    "春",
-    "夏",
-    "秋",
-    "冬"
-   ],
-   "occasions": [
-    "日常",
-    "旅行"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "481848f0d87d8604",
-   "images": {
-    "cutout": "481848f0d87d8604-cutout.webp",
-    "thumb": "481848f0d87d8604-thumb.webp",
-    "context": "481848f0d87d8604-context.jpg",
-    "flat": "481848f0d87d8604-flat-mxdvugam.webp"
-   },
-   "createdAt": "2026-12-05T18:00:00.000Z",
-   "wearCount": 10,
-   "lastWorn": "2026-12-05",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.399Z",
-   "price": 5800
-  },
-  {
-   "name": "駝色皮革斜背包",
-   "category": "包包",
-   "subcategory": "斜背包",
-   "colors": [
-    {
-     "hex": "#986442",
-     "name": "駝色",
-     "share": 0.73
-    },
-    {
-     "hex": "#4d311d",
-     "name": "深咖啡",
-     "share": 0.2
-    },
-    {
-     "hex": "#d4a17d",
-     "name": "奶茶",
-     "share": 0.08
-    }
-   ],
-   "pattern": "素色",
-   "material": "皮革",
-   "styles": [
-    "極簡"
-   ],
-   "sleeve": null,
-   "warmth": 2,
-   "formality": 2,
-   "seasons": [
-    "春",
-    "夏",
-    "秋",
-    "冬"
-   ],
-   "occasions": [
-    "日常",
-    "旅行"
-   ],
-   "visible": true,
-   "baseLayer": false,
-   "id": "d2e810866e71e5c8",
-   "images": {
-    "cutout": "d2e810866e71e5c8-cutout.webp",
-    "thumb": "d2e810866e71e5c8-thumb.webp",
-    "context": "d2e810866e71e5c8-context.jpg",
-    "flat": "d2e810866e71e5c8-flat-mxdvvop8.webp"
-   },
-   "createdAt": "2026-12-05T17:00:00.000Z",
-   "wearCount": 7,
-   "lastWorn": "2026-12-06",
-   "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.415Z",
-   "price": 3480
+   "price": 4200,
+   "updatedAt": "2026-12-08T00:06:50.844Z"
   },
   {
    "name": "白色皮革休閒鞋",
@@ -871,19 +236,9 @@
    "subcategory": "休閒鞋",
    "colors": [
     {
-     "hex": "#dee3e9",
      "name": "白",
-     "share": 0.57
-    },
-    {
-     "hex": "#adb6bd",
-     "name": "銀",
-     "share": 0.32
-    },
-    {
-     "hex": "#808585",
-     "name": "灰",
-     "share": 0.1
+     "hex": "#f7f7f5",
+     "share": 0.9
     }
    ],
    "pattern": "素色",
@@ -907,53 +262,180 @@
    ],
    "visible": true,
    "baseLayer": false,
-   "id": "44a9cb04b3541e38",
+   "id": "63ad48eb55b530c5",
    "images": {
-    "cutout": "44a9cb04b3541e38-cutout.webp",
-    "thumb": "44a9cb04b3541e38-thumb.webp",
-    "context": "44a9cb04b3541e38-context.jpg",
-    "flat": "44a9cb04b3541e38-flat-mxdvqplg.webp"
+    "cutout": "63ad48eb55b530c5-cutout.webp",
+    "thumb": "63ad48eb55b530c5-thumb.webp",
+    "context": "63ad48eb55b530c5-context.jpg",
+    "flat": "63ad48eb55b530c5-flat-mxdxtydh.webp"
    },
-   "createdAt": "2026-12-05T16:00:00.000Z",
-   "wearCount": 11,
-   "lastWorn": "2026-12-07",
+   "createdAt": "2026-12-05T23:00:00.000Z",
+   "wearCount": 3,
+   "lastWorn": "2026-11-30",
    "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.368Z",
-   "price": 3280
+   "price": 18800,
+   "updatedAt": "2026-12-08T00:06:50.828Z"
   },
   {
-   "name": "黑色低跟鞋",
-   "category": "鞋子",
-   "subcategory": "高跟鞋",
+   "name": "白色府綢襯衫",
+   "category": "上衣",
+   "subcategory": "襯衫",
    "colors": [
     {
-     "hex": "#13191a",
-     "name": "黑",
-     "share": 0.44
-    },
-    {
-     "hex": "#a58672",
-     "name": "奶茶",
-     "share": 0.17
-    },
-    {
-     "hex": "#4c5255",
-     "name": "炭灰",
-     "share": 0.16
+     "name": "白",
+     "hex": "#f7f7f5",
+     "share": 0.9
     }
    ],
    "pattern": "素色",
-   "material": "皮革",
+   "material": "棉",
+   "styles": [
+    "極簡"
+   ],
+   "sleeve": "長袖",
+   "warmth": 2,
+   "formality": 4,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "上班",
+    "約會",
+    "正式場合"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "d172f556cdfb0bc5",
+   "images": {
+    "cutout": "d172f556cdfb0bc5-cutout.webp",
+    "thumb": "d172f556cdfb0bc5-thumb.webp",
+    "context": "d172f556cdfb0bc5-context.jpg",
+    "flat": "d172f556cdfb0bc5-flat-mxdxtnlx.webp"
+   },
+   "createdAt": "2026-12-06T07:00:00.000Z",
+   "wearCount": 4,
+   "lastWorn": "2026-12-02",
+   "flatStatus": "done",
+   "price": 11800,
+   "updatedAt": "2026-12-08T00:06:50.812Z"
+  },
+  {
+   "name": "淺藍牛津襯衫",
+   "category": "上衣",
+   "subcategory": "牛津襯衫",
+   "colors": [
+    {
+     "name": "淺藍",
+     "hex": "#a9c8e8",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "棉",
+   "styles": [
+    "中性"
+   ],
+   "sleeve": "長袖",
+   "warmth": 2,
+   "formality": 4,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "上班",
+    "約會",
+    "正式場合"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "00519cc1d38a2d67",
+   "images": {
+    "cutout": "00519cc1d38a2d67-cutout.webp",
+    "thumb": "00519cc1d38a2d67-thumb.webp",
+    "context": "00519cc1d38a2d67-context.jpg",
+    "flat": "00519cc1d38a2d67-flat-mxdy4fex.webp"
+   },
+   "createdAt": "2026-12-05T22:00:00.000Z",
+   "wearCount": 3,
+   "lastWorn": "2026-12-06",
+   "flatStatus": "done",
+   "price": 9800,
+   "updatedAt": "2026-12-08T00:06:50.796Z"
+  },
+  {
+   "name": "黑色針織POLO衫",
+   "category": "上衣",
+   "subcategory": "POLO衫",
+   "colors": [
+    {
+     "name": "黑",
+     "hex": "#1a1a1a",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "針織",
+   "styles": [
+    "極簡",
+    "中性"
+   ],
+   "sleeve": "短袖",
+   "warmth": 1,
+   "formality": 2,
+   "seasons": [
+    "春",
+    "夏"
+   ],
+   "occasions": [
+    "日常",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "765f85723aef5186",
+   "images": {
+    "cutout": "765f85723aef5186-cutout.webp",
+    "thumb": "765f85723aef5186-thumb.webp",
+    "context": "765f85723aef5186-context.jpg",
+    "flat": "765f85723aef5186-flat-mxdxs4ry.webp"
+   },
+   "createdAt": "2026-12-05T21:00:00.000Z",
+   "wearCount": 4,
+   "lastWorn": "2026-12-07",
+   "flatStatus": "done",
+   "price": 14800,
+   "updatedAt": "2026-12-08T00:06:50.781Z"
+  },
+  {
+   "name": "深咖啡麂皮樂福鞋",
+   "category": "鞋子",
+   "subcategory": "樂福鞋",
+   "colors": [
+    {
+     "name": "深咖啡",
+     "hex": "#3e2a1e",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "麂皮",
    "styles": [
     "極簡"
    ],
    "sleeve": null,
-   "warmth": 1,
+   "warmth": 2,
    "formality": 3,
    "seasons": [
     "春",
     "夏",
-    "秋"
+    "秋",
+    "冬"
    ],
    "occasions": [
     "上班",
@@ -961,309 +443,713 @@
    ],
    "visible": true,
    "baseLayer": false,
-   "id": "08998ce868d5fab4",
+   "id": "5a88ab80be4c80d7",
    "images": {
-    "cutout": "08998ce868d5fab4-cutout.webp",
-    "thumb": "08998ce868d5fab4-thumb.webp",
-    "context": "08998ce868d5fab4-context.jpg",
-    "flat": "08998ce868d5fab4-flat-mxdvt6xf.webp"
+    "cutout": "5a88ab80be4c80d7-cutout.webp",
+    "thumb": "5a88ab80be4c80d7-thumb.webp",
+    "context": "5a88ab80be4c80d7-context.jpg",
+    "flat": "5a88ab80be4c80d7-flat-mxdxqv94.webp"
    },
-   "createdAt": "2026-12-05T15:00:00.000Z",
-   "wearCount": 4,
-   "lastWorn": "2026-12-01",
+   "createdAt": "2026-12-05T20:00:00.000Z",
+   "wearCount": 8,
+   "lastWorn": "2026-12-07",
    "flatStatus": "done",
-   "updatedAt": "2026-12-07T23:14:58.385Z",
-   "price": 3880
+   "price": 24000,
+   "updatedAt": "2026-12-08T00:06:50.766Z"
+  },
+  {
+   "name": "深藍直筒牛仔褲",
+   "category": "下身",
+   "subcategory": "牛仔褲",
+   "colors": [
+    {
+     "name": "海軍藍",
+     "hex": "#1f2a44",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "丹寧",
+   "styles": [
+    "Y2K"
+   ],
+   "sleeve": null,
+   "warmth": 3,
+   "formality": 2,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "日常",
+    "聚會",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "6be456c9ff11ceda",
+   "images": {
+    "cutout": "6be456c9ff11ceda-cutout.webp",
+    "thumb": "6be456c9ff11ceda-thumb.webp",
+    "context": "6be456c9ff11ceda-context.jpg",
+    "flat": "6be456c9ff11ceda-flat-mxdy2p13.webp"
+   },
+   "createdAt": "2026-12-05T19:00:00.000Z",
+   "wearCount": 7,
+   "lastWorn": "2026-12-03",
+   "flatStatus": "done",
+   "price": 12800,
+   "updatedAt": "2026-12-08T00:06:50.750Z"
+  },
+  {
+   "name": "深咖啡麂皮夾克",
+   "category": "外套",
+   "subcategory": "飛行外套",
+   "colors": [
+    {
+     "name": "深咖啡",
+     "hex": "#3e2a1e",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "麂皮",
+   "styles": [
+    "中性"
+   ],
+   "sleeve": "長袖",
+   "warmth": 3,
+   "formality": 1,
+   "seasons": [
+    "春",
+    "秋"
+   ],
+   "occasions": [
+    "日常",
+    "運動",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "eade0ce2a5739b2e",
+   "images": {
+    "cutout": "eade0ce2a5739b2e-cutout.webp",
+    "thumb": "eade0ce2a5739b2e-thumb.webp",
+    "context": "eade0ce2a5739b2e-context.jpg",
+    "flat": "eade0ce2a5739b2e-flat-mxdy6tfy.webp"
+   },
+   "createdAt": "2026-12-06T06:00:00.000Z",
+   "wearCount": 3,
+   "lastWorn": "2026-11-30",
+   "flatStatus": "done",
+   "price": 78000,
+   "updatedAt": "2026-12-08T00:15:02.769Z"
+  },
+  {
+   "name": "黑色德比鞋",
+   "category": "鞋子",
+   "subcategory": "皮鞋",
+   "colors": [
+    {
+     "name": "黑",
+     "hex": "#1a1a1a",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "皮革",
+   "styles": [
+    "老錢"
+   ],
+   "sleeve": null,
+   "warmth": 2,
+   "formality": 4,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "上班",
+    "約會",
+    "正式場合"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "ca110e3b97aad46d",
+   "images": {
+    "cutout": "ca110e3b97aad46d-cutout.webp",
+    "thumb": "ca110e3b97aad46d-thumb.webp",
+    "context": "ca110e3b97aad46d-context.jpg",
+    "flat": "ca110e3b97aad46d-flat-mxdxo4gm.webp"
+   },
+   "createdAt": "2026-12-06T04:00:00.000Z",
+   "wearCount": 7,
+   "lastWorn": "2026-12-05",
+   "flatStatus": "done",
+   "price": 28000,
+   "updatedAt": "2026-12-08T00:06:50.726Z"
+  },
+  {
+   "name": "海軍藍美麗諾毛衣",
+   "category": "上衣",
+   "subcategory": "毛衣",
+   "colors": [
+    {
+     "name": "海軍藍",
+     "hex": "#1f2a44",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "針織",
+   "styles": [
+    "極簡"
+   ],
+   "sleeve": "長袖",
+   "warmth": 3,
+   "formality": 1,
+   "seasons": [
+    "春",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "日常",
+    "運動",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "f838fb08761f9a64",
+   "images": {
+    "cutout": "f838fb08761f9a64-cutout.webp",
+    "thumb": "f838fb08761f9a64-thumb.webp",
+    "context": "f838fb08761f9a64-context.jpg",
+    "flat": "f838fb08761f9a64-flat-mxdxmv26.webp"
+   },
+   "createdAt": "2026-12-05T18:00:00.000Z",
+   "wearCount": 3,
+   "lastWorn": "2026-12-06",
+   "flatStatus": "done",
+   "price": 16800,
+   "updatedAt": "2026-12-08T00:06:50.718Z"
+  },
+  {
+   "name": "炭灰喀什米爾大衣",
+   "category": "外套",
+   "subcategory": "大衣",
+   "colors": [
+    {
+     "name": "炭灰",
+     "hex": "#3d3d3d",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "毛呢",
+   "styles": [
+    "老錢"
+   ],
+   "sleeve": "長袖",
+   "warmth": 5,
+   "formality": 4,
+   "seasons": [
+    "冬"
+   ],
+   "occasions": [
+    "上班",
+    "約會",
+    "正式場合"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "b64270b08285ede4",
+   "images": {
+    "cutout": "b64270b08285ede4-cutout.webp",
+    "thumb": "b64270b08285ede4-thumb.webp",
+    "context": "b64270b08285ede4-context.jpg",
+    "flat": "b64270b08285ede4-flat-mxdxlkqh.webp"
+   },
+   "createdAt": "2026-12-06T10:00:00.000Z",
+   "wearCount": 5,
+   "lastWorn": "2026-12-05",
+   "flatStatus": "done",
+   "price": 98000,
+   "updatedAt": "2026-12-08T00:06:50.713Z"
+  },
+  {
+   "name": "米色卡其褲",
+   "category": "下身",
+   "subcategory": "卡其褲",
+   "colors": [
+    {
+     "name": "卡其",
+     "hex": "#b39b6b",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "棉",
+   "styles": [
+    "工裝"
+   ],
+   "sleeve": null,
+   "warmth": 3,
+   "formality": 3,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "上班",
+    "約會"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "3b9ef5a09d4c9726",
+   "images": {
+    "cutout": "3b9ef5a09d4c9726-cutout.webp",
+    "thumb": "3b9ef5a09d4c9726-thumb.webp",
+    "context": "3b9ef5a09d4c9726-context.jpg",
+    "flat": "3b9ef5a09d4c9726-flat-mxdxkbmi.webp"
+   },
+   "createdAt": "2026-12-05T17:00:00.000Z",
+   "wearCount": 8,
+   "lastWorn": "2026-12-07",
+   "flatStatus": "done",
+   "price": 9800,
+   "updatedAt": "2026-12-08T00:06:50.708Z"
+  },
+  {
+   "name": "深咖啡切爾西靴",
+   "category": "鞋子",
+   "subcategory": "短靴",
+   "colors": [
+    {
+     "name": "深咖啡",
+     "hex": "#3e2a1e",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "皮革",
+   "styles": [
+    "學院"
+   ],
+   "sleeve": null,
+   "warmth": 2,
+   "formality": 4,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "上班",
+    "約會",
+    "正式場合"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "66f4ad9e76965cb4",
+   "images": {
+    "cutout": "66f4ad9e76965cb4-cutout.webp",
+    "thumb": "66f4ad9e76965cb4-thumb.webp",
+    "context": "66f4ad9e76965cb4-context.jpg",
+    "flat": "66f4ad9e76965cb4-flat-mxdxj20h.webp"
+   },
+   "createdAt": "2026-12-05T16:00:00.000Z",
+   "wearCount": 4,
+   "lastWorn": "2026-12-06",
+   "flatStatus": "done",
+   "price": 26000,
+   "updatedAt": "2026-12-08T00:06:50.703Z"
+  },
+  {
+   "name": "深咖啡皮革公事包",
+   "category": "包包",
+   "subcategory": "手提包",
+   "colors": [
+    {
+     "name": "深咖啡",
+     "hex": "#3e2a1e",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "皮革",
+   "styles": [
+    "老錢"
+   ],
+   "sleeve": null,
+   "warmth": 2,
+   "formality": 5,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "正式場合",
+    "旅行"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "5964af23f16f3d98",
+   "images": {
+    "cutout": "5964af23f16f3d98-cutout.webp",
+    "thumb": "5964af23f16f3d98-thumb.webp",
+    "context": "5964af23f16f3d98-context.jpg",
+    "flat": "5964af23f16f3d98-flat-mxdy024q.webp"
+   },
+   "createdAt": "2026-12-06T03:00:00.000Z",
+   "wearCount": 4,
+   "lastWorn": "2026-12-05",
+   "flatStatus": "done",
+   "price": 52000,
+   "updatedAt": "2026-12-08T00:06:50.688Z"
+  },
+  {
+   "name": "海軍藍羊毛西裝外套",
+   "category": "外套",
+   "subcategory": "西裝外套",
+   "colors": [
+    {
+     "name": "海軍藍",
+     "hex": "#1f2a44",
+     "share": 0.9
+    }
+   ],
+   "pattern": "素色",
+   "material": "毛呢",
+   "styles": [
+    "老錢",
+    "中性"
+   ],
+   "sleeve": "無袖",
+   "warmth": 3,
+   "formality": 4,
+   "seasons": [
+    "春",
+    "夏",
+    "秋",
+    "冬"
+   ],
+   "occasions": [
+    "上班",
+    "約會",
+    "正式場合"
+   ],
+   "visible": true,
+   "baseLayer": false,
+   "id": "5cb9d473fc859d40",
+   "images": {
+    "cutout": "5cb9d473fc859d40-cutout.webp",
+    "thumb": "5cb9d473fc859d40-thumb.webp",
+    "context": "5cb9d473fc859d40-context.jpg",
+    "flat": "5cb9d473fc859d40-flat-mxdxgj1m.webp"
+   },
+   "createdAt": "2026-12-06T08:00:00.000Z",
+   "wearCount": 7,
+   "lastWorn": "2026-12-03",
+   "flatStatus": "done",
+   "price": 38000,
+   "updatedAt": "2026-12-08T00:06:50.675Z"
   }
  ],
  "outfits": [
   {
-   "id": "e45f21ad0bb94dca",
+   "id": "05a835b1b712638d",
    "itemIds": [
-    "63b16d05534e36b0",
-    "9688240d3f820b93",
-    "36f32ffe46cfdc66",
-    "d2e810866e71e5c8"
-   ],
-   "name": "午茶",
-   "note": "",
-   "occasion": null,
-   "createdAt": "2026-12-07T23:14:58.475Z"
-  },
-  {
-   "id": "34e9ecedcd7bd985",
-   "itemIds": [
-    "be0e0d3adf57457f",
-    "014b8a2f0c621c2c",
-    "456011470c570bc0",
-    "08998ce868d5fab4",
-    "481848f0d87d8604"
+    "f838fb08761f9a64",
+    "00519cc1d38a2d67",
+    "f6564939918bed05",
+    "66f4ad9e76965cb4",
+    "a78d13437aa1d1ea"
    ],
    "name": "簡報日",
    "note": "",
    "occasion": null,
-   "createdAt": "2026-12-07T23:14:58.460Z"
+   "createdAt": "2026-12-08T00:06:51.091Z",
+   "cover": "cover-05a835b1b712638d-mxdy7fk9.jpg"
   },
   {
-   "id": "e106fcdc3f3527b6",
+   "id": "befb66b2c2bdf1b1",
    "itemIds": [
-    "c3f60a0ae33ae3ab",
-    "13df7ca1853372b9",
-    "c39a30f0bef23239",
-    "44a9cb04b3541e38",
-    "d2e810866e71e5c8"
+    "eade0ce2a5739b2e",
+    "b59aa0859f602d13",
+    "6be456c9ff11ceda",
+    "63ad48eb55b530c5"
    ],
-   "name": "週末散步",
+   "name": "看展",
    "note": "",
    "occasion": null,
-   "createdAt": "2026-12-07T23:14:58.445Z"
+   "createdAt": "2026-12-08T00:06:51.079Z",
+   "cover": "cover-befb66b2c2bdf1b1-mxdy7rtn.jpg"
   },
   {
-   "id": "624b96870336406a",
+   "id": "ea3e1a0d38c029e0",
    "itemIds": [
-    "3a20b80864f9833a",
-    "6e95d0bbc0fd5eba",
-    "456011470c570bc0",
-    "1699b9c35e3c2449",
-    "481848f0d87d8604"
+    "5cb9d473fc859d40",
+    "d172f556cdfb0bc5",
+    "3b9ef5a09d4c9726",
+    "5a88ab80be4c80d7"
+   ],
+   "name": "週末午餐",
+   "note": "",
+   "occasion": null,
+   "createdAt": "2026-12-08T00:06:51.076Z",
+   "cover": "cover-ea3e1a0d38c029e0-mxdy832o.jpg"
+  },
+  {
+   "id": "15ed3380c991d0e8",
+   "itemIds": [
+    "b64270b08285ede4",
+    "f9025dc90d11f751",
+    "f6564939918bed05",
+    "ca110e3b97aad46d",
+    "5964af23f16f3d98"
    ],
    "name": "週一早會",
    "note": "",
    "occasion": null,
-   "createdAt": "2026-12-07T23:14:58.431Z"
+   "createdAt": "2026-12-08T00:06:51.069Z",
+   "cover": "cover-15ed3380c991d0e8-mxdy8f2v.jpg"
   }
  ],
  "wears": [
   {
    "date": "2026-12-07",
    "itemIds": [
-    "28fba308231f1b5e",
-    "24701bc3c9335100",
-    "a081a6ac7f08b03b",
-    "44a9cb04b3541e38"
+    "765f85723aef5186",
+    "3b9ef5a09d4c9726",
+    "5a88ab80be4c80d7",
+    "2d6bef5ece9e0294"
    ],
    "outfitId": null
   },
   {
    "date": "2026-12-06",
    "itemIds": [
-    "63b16d05534e36b0",
-    "9688240d3f820b93",
-    "36f32ffe46cfdc66",
-    "d2e810866e71e5c8"
+    "f838fb08761f9a64",
+    "00519cc1d38a2d67",
+    "f6564939918bed05",
+    "66f4ad9e76965cb4",
+    "a78d13437aa1d1ea"
    ],
    "outfitId": null
   },
   {
    "date": "2026-12-05",
    "itemIds": [
-    "3a20b80864f9833a",
-    "6e95d0bbc0fd5eba",
-    "456011470c570bc0",
-    "1699b9c35e3c2449",
-    "481848f0d87d8604"
+    "b64270b08285ede4",
+    "f9025dc90d11f751",
+    "f6564939918bed05",
+    "ca110e3b97aad46d",
+    "5964af23f16f3d98"
    ],
    "outfitId": null
   },
   {
-   "date": "2026-12-04",
+   "date": "2026-12-03",
    "itemIds": [
-    "24701bc3c9335100",
-    "c39a30f0bef23239",
-    "3a20b80864f9833a",
-    "44a9cb04b3541e38",
-    "481848f0d87d8604"
+    "f9025dc90d11f751",
+    "5cb9d473fc859d40",
+    "6be456c9ff11ceda",
+    "ca110e3b97aad46d"
    ],
    "outfitId": null
   },
   {
    "date": "2026-12-02",
    "itemIds": [
-    "c3f60a0ae33ae3ab",
-    "13df7ca1853372b9",
-    "c39a30f0bef23239",
-    "44a9cb04b3541e38",
-    "d2e810866e71e5c8"
-   ],
-   "outfitId": null
-  },
-  {
-   "date": "2026-12-01",
-   "itemIds": [
-    "be0e0d3adf57457f",
-    "014b8a2f0c621c2c",
-    "456011470c570bc0",
-    "08998ce868d5fab4",
-    "481848f0d87d8604"
+    "5cb9d473fc859d40",
+    "d172f556cdfb0bc5",
+    "3b9ef5a09d4c9726",
+    "5a88ab80be4c80d7"
    ],
    "outfitId": null
   },
   {
    "date": "2026-11-30",
    "itemIds": [
-    "28fba308231f1b5e",
-    "24701bc3c9335100",
-    "a081a6ac7f08b03b",
-    "44a9cb04b3541e38"
+    "eade0ce2a5739b2e",
+    "b59aa0859f602d13",
+    "6be456c9ff11ceda",
+    "63ad48eb55b530c5"
    ],
    "outfitId": null
   },
   {
    "date": "2026-11-29",
    "itemIds": [
-    "3a20b80864f9833a",
-    "6e95d0bbc0fd5eba",
-    "456011470c570bc0",
-    "1699b9c35e3c2449",
-    "481848f0d87d8604"
+    "765f85723aef5186",
+    "3b9ef5a09d4c9726",
+    "5a88ab80be4c80d7",
+    "2d6bef5ece9e0294"
    ],
    "outfitId": null
   },
   {
-   "date": "2026-11-27",
+   "date": "2026-11-28",
    "itemIds": [
-    "63b16d05534e36b0",
-    "9688240d3f820b93",
-    "36f32ffe46cfdc66",
-    "d2e810866e71e5c8"
+    "b64270b08285ede4",
+    "f9025dc90d11f751",
+    "f6564939918bed05",
+    "ca110e3b97aad46d",
+    "5964af23f16f3d98"
    ],
    "outfitId": null
   },
   {
    "date": "2026-11-26",
    "itemIds": [
-    "c3f60a0ae33ae3ab",
-    "13df7ca1853372b9",
-    "c39a30f0bef23239",
-    "44a9cb04b3541e38",
-    "d2e810866e71e5c8"
+    "f838fb08761f9a64",
+    "00519cc1d38a2d67",
+    "f6564939918bed05",
+    "66f4ad9e76965cb4",
+    "a78d13437aa1d1ea"
    ],
    "outfitId": null
   },
   {
    "date": "2026-11-25",
    "itemIds": [
-    "24701bc3c9335100",
-    "c39a30f0bef23239",
-    "3a20b80864f9833a",
-    "44a9cb04b3541e38",
-    "481848f0d87d8604"
+    "5cb9d473fc859d40",
+    "d172f556cdfb0bc5",
+    "3b9ef5a09d4c9726",
+    "5a88ab80be4c80d7"
    ],
    "outfitId": null
   },
   {
-   "date": "2026-11-24",
+   "date": "2026-11-23",
    "itemIds": [
-    "be0e0d3adf57457f",
-    "014b8a2f0c621c2c",
-    "456011470c570bc0",
-    "08998ce868d5fab4",
-    "481848f0d87d8604"
+    "f9025dc90d11f751",
+    "5cb9d473fc859d40",
+    "6be456c9ff11ceda",
+    "ca110e3b97aad46d"
    ],
    "outfitId": null
   },
   {
    "date": "2026-11-22",
    "itemIds": [
-    "28fba308231f1b5e",
-    "24701bc3c9335100",
-    "a081a6ac7f08b03b",
-    "44a9cb04b3541e38"
+    "eade0ce2a5739b2e",
+    "b59aa0859f602d13",
+    "6be456c9ff11ceda",
+    "63ad48eb55b530c5"
    ],
    "outfitId": null
   },
   {
    "date": "2026-11-21",
    "itemIds": [
-    "dcf7f1fd525313ad",
-    "be0e0d3adf57457f",
-    "08998ce868d5fab4"
-   ],
-   "outfitId": null
-  },
-  {
-   "date": "2026-11-20",
-   "itemIds": [
-    "3a20b80864f9833a",
-    "6e95d0bbc0fd5eba",
-    "456011470c570bc0",
-    "1699b9c35e3c2449",
-    "481848f0d87d8604"
+    "765f85723aef5186",
+    "3b9ef5a09d4c9726",
+    "5a88ab80be4c80d7",
+    "2d6bef5ece9e0294"
    ],
    "outfitId": null
   },
   {
    "date": "2026-11-19",
    "itemIds": [
-    "c3f60a0ae33ae3ab",
-    "13df7ca1853372b9",
-    "c39a30f0bef23239",
-    "44a9cb04b3541e38",
-    "d2e810866e71e5c8"
+    "b59aa0859f602d13",
+    "b64270b08285ede4",
+    "6be456c9ff11ceda",
+    "66f4ad9e76965cb4"
    ],
    "outfitId": null
   },
   {
-   "date": "2026-11-17",
+   "date": "2026-11-18",
    "itemIds": [
-    "63b16d05534e36b0",
-    "9688240d3f820b93",
-    "36f32ffe46cfdc66",
-    "d2e810866e71e5c8"
+    "b64270b08285ede4",
+    "f9025dc90d11f751",
+    "f6564939918bed05",
+    "ca110e3b97aad46d",
+    "5964af23f16f3d98"
    ],
    "outfitId": null
   },
   {
    "date": "2026-11-16",
    "itemIds": [
-    "24701bc3c9335100",
-    "c39a30f0bef23239",
-    "3a20b80864f9833a",
-    "44a9cb04b3541e38",
-    "481848f0d87d8604"
+    "5cb9d473fc859d40",
+    "d172f556cdfb0bc5",
+    "3b9ef5a09d4c9726",
+    "5a88ab80be4c80d7"
    ],
    "outfitId": null
   },
   {
    "date": "2026-11-15",
    "itemIds": [
-    "be0e0d3adf57457f",
-    "014b8a2f0c621c2c",
-    "456011470c570bc0",
-    "08998ce868d5fab4",
-    "481848f0d87d8604"
+    "f838fb08761f9a64",
+    "00519cc1d38a2d67",
+    "f6564939918bed05",
+    "66f4ad9e76965cb4",
+    "a78d13437aa1d1ea"
    ],
    "outfitId": null
   },
   {
    "date": "2026-11-14",
    "itemIds": [
-    "28fba308231f1b5e",
-    "24701bc3c9335100",
-    "a081a6ac7f08b03b",
-    "44a9cb04b3541e38"
+    "f9025dc90d11f751",
+    "5cb9d473fc859d40",
+    "6be456c9ff11ceda",
+    "ca110e3b97aad46d"
    ],
    "outfitId": null
   },
   {
    "date": "2026-11-12",
    "itemIds": [
-    "c3f60a0ae33ae3ab",
-    "13df7ca1853372b9",
-    "c39a30f0bef23239",
-    "44a9cb04b3541e38",
-    "d2e810866e71e5c8"
+    "eade0ce2a5739b2e",
+    "b59aa0859f602d13",
+    "6be456c9ff11ceda",
+    "63ad48eb55b530c5"
    ],
    "outfitId": null
   },
   {
    "date": "2026-11-11",
    "itemIds": [
-    "3a20b80864f9833a",
-    "6e95d0bbc0fd5eba",
-    "456011470c570bc0",
-    "1699b9c35e3c2449",
-    "481848f0d87d8604"
+    "765f85723aef5186",
+    "3b9ef5a09d4c9726",
+    "5a88ab80be4c80d7",
+    "2d6bef5ece9e0294"
+   ],
+   "outfitId": null
+  },
+  {
+   "date": "2026-11-09",
+   "itemIds": [
+    "5cb9d473fc859d40",
+    "d172f556cdfb0bc5",
+    "3b9ef5a09d4c9726",
+    "5a88ab80be4c80d7"
+   ],
+   "outfitId": null
+  },
+  {
+   "date": "2026-11-08",
+   "itemIds": [
+    "b64270b08285ede4",
+    "f9025dc90d11f751",
+    "f6564939918bed05",
+    "ca110e3b97aad46d",
+    "5964af23f16f3d98"
    ],
    "outfitId": null
   }
@@ -1271,46 +1157,94 @@
  "feedback": [
   {
    "itemIds": [
-    "24701bc3c9335100",
-    "c39a30f0bef23239",
-    "3a20b80864f9833a",
-    "44a9cb04b3541e38",
-    "481848f0d87d8604"
+    "f9025dc90d11f751",
+    "5cb9d473fc859d40",
+    "6be456c9ff11ceda",
+    "ca110e3b97aad46d"
    ],
    "v": 1,
-   "at": "2026-12-07T23:14:58.880Z"
+   "at": "2026-12-08T00:06:51.526Z"
   },
   {
    "itemIds": [
-    "63b16d05534e36b0",
-    "9688240d3f820b93",
-    "36f32ffe46cfdc66",
-    "d2e810866e71e5c8"
+    "f838fb08761f9a64",
+    "00519cc1d38a2d67",
+    "f6564939918bed05",
+    "66f4ad9e76965cb4",
+    "a78d13437aa1d1ea"
    ],
    "v": 1,
-   "at": "2026-12-07T23:14:58.865Z"
+   "at": "2026-12-08T00:06:51.511Z"
   },
   {
    "itemIds": [
-    "c3f60a0ae33ae3ab",
-    "13df7ca1853372b9",
-    "c39a30f0bef23239",
-    "44a9cb04b3541e38",
-    "d2e810866e71e5c8"
+    "5cb9d473fc859d40",
+    "d172f556cdfb0bc5",
+    "3b9ef5a09d4c9726",
+    "5a88ab80be4c80d7"
    ],
    "v": 1,
-   "at": "2026-12-07T23:14:58.850Z"
+   "at": "2026-12-08T00:06:51.495Z"
   },
   {
    "itemIds": [
-    "3a20b80864f9833a",
-    "6e95d0bbc0fd5eba",
-    "456011470c570bc0",
-    "1699b9c35e3c2449",
-    "481848f0d87d8604"
+    "b64270b08285ede4",
+    "f9025dc90d11f751",
+    "f6564939918bed05",
+    "ca110e3b97aad46d",
+    "5964af23f16f3d98"
    ],
    "v": 1,
-   "at": "2026-12-07T23:14:58.834Z"
+   "at": "2026-12-08T00:06:51.480Z"
+  }
+ ],
+ "body": "demo-model.jpg",
+ "tryons": [
+  {
+   "itemIds": [
+    "f838fb08761f9a64",
+    "00519cc1d38a2d67",
+    "f6564939918bed05",
+    "66f4ad9e76965cb4",
+    "a78d13437aa1d1ea"
+   ],
+   "files": [
+    "cover-05a835b1b712638d-mxdy7fk9.jpg"
+   ]
+  },
+  {
+   "itemIds": [
+    "eade0ce2a5739b2e",
+    "b59aa0859f602d13",
+    "6be456c9ff11ceda",
+    "63ad48eb55b530c5"
+   ],
+   "files": [
+    "cover-befb66b2c2bdf1b1-mxdy7rtn.jpg"
+   ]
+  },
+  {
+   "itemIds": [
+    "5cb9d473fc859d40",
+    "d172f556cdfb0bc5",
+    "3b9ef5a09d4c9726",
+    "5a88ab80be4c80d7"
+   ],
+   "files": [
+    "cover-ea3e1a0d38c029e0-mxdy832o.jpg"
+   ]
+  },
+  {
+   "itemIds": [
+    "b64270b08285ede4",
+    "f9025dc90d11f751",
+    "f6564939918bed05",
+    "ca110e3b97aad46d",
+    "5964af23f16f3d98"
+   ],
+   "files": [
+    "cover-15ed3380c991d0e8-mxdy8f2v.jpg"
+   ]
   }
  ]
 }

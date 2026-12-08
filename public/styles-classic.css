@@ -95,6 +95,17 @@ a { color: inherit; text-decoration: none; }
   margin: 4px 18px 0; padding: 9px 12px; border-radius: 12px; background: var(--paper-2); color: var(--ink-2); font-size: 12.5px; line-height: 1.45;
 }
 .demo-bar-actions { display: flex; gap: 14px; }
+.lang-pill { cursor: pointer; background: none; font-family: inherit; letter-spacing: 0.06em; }
+.lang-pill .i { width: 13px; height: 13px; }
+.demo-scans { margin: 0 0 18px; padding: 16px; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); }
+.demo-scans-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.demo-scans-head b { font-size: 15px; font-weight: 600; }
+.demo-scans .note { margin: 6px 0 12px; }
+.demo-scan-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.demo-scan { display: grid; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 12px; cursor: pointer; text-align: center; }
+.demo-scan img { width: 100%; aspect-ratio: 7 / 9; object-fit: cover; border-radius: calc(var(--r) - 4px); border: 1px solid var(--line); transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease); }
+.demo-scan:hover img, .demo-scan:focus-visible img { transform: translateY(-2px); box-shadow: 0 10px 24px -16px rgba(0, 0, 0, 0.5); }
+@media (max-width: 520px) { .demo-scan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .btn-link { background: none; border: 0; padding: 0; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* ── 主畫面 ───────────────────────────────────────────── */

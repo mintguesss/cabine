@@ -16,6 +16,8 @@
   <a href="README.md">English</a>
 </p>
 
+<p align="center"><sub>線上試用直接在瀏覽器裡跑：示範照片的辨識、今天穿什麼、收藏穿搭的試穿都能看，不用註冊。</sub></p>
+
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1c1813?style=flat-square" alt="MIT 授權"></a>
   <img src="https://img.shields.io/badge/node-22.9%2B-1c1813?style=flat-square" alt="Node 22.9+">
@@ -26,7 +28,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/screens-zh.jpg" width="100%" alt="衣櫃、今天穿什麼、虛擬試穿、穿著日誌">
+  <img src="docs/images/screens-zh.jpg" width="100%" alt="衣櫃、辨識、今天穿什麼、虛擬試穿">
 </p>
 
 <br>
@@ -66,7 +68,7 @@
 
 ### 出門前先試穿
 
-<img src="docs/images/try-on.jpg" align="right" width="46%" alt="一張全身照，和同一個人穿上駝色大衣穿搭的樣子">
+<img src="docs/images/try-on.jpg" align="right" width="46%" alt="一張全身照，和同一個人穿上炭灰大衣穿搭的樣子">
 
 上傳一張全身照，任何穿搭按「**試穿**」（12 GB 顯示卡約 10–20 秒）。臉、頭髮、姿勢、背景都不變，只換衣服。「挑最像的」會畫三張留最接近的；喜歡的可以存成穿搭封面。
 

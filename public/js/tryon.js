@@ -1,6 +1,6 @@
 // 虛擬試穿：用自己的全身照試穿一套搭配（伺服器上的 FLUX.2 klein 生成，照片不外傳）。
 import { h, icon, sheet, toast } from './ui.js';
-import { api, fileToDataUrl } from './api.js';
+import { api, fileToDataUrl, DEMO } from './api.js';
 import { state, loadAll } from './state.js';
 import { t } from './i18n.js';
 
@@ -236,7 +236,7 @@ export function openTryOn(itemIds, title = '') {
       stage.replaceChildren(h('div.tryon-loading',
         photoOf() && h('img', { src: photoOf(), alt: '' }),
         h('div.tryon-loading-label', icon('loader-circle', 'i-sm spin'), label)));
-      actions.replaceChildren(h('p.note', { style: { margin: 0 } }, state.status?.tryon?.candidates > 1 ? '精選模式畫 3 張挑 1，約 30～60 秒；第一次用還要多等模型載入。' : '約 10～20 秒；第一次用還要多等模型載入。'));
+      actions.replaceChildren(h('p.note', { style: { margin: 0 } }, DEMO ? '試用版：顯示事先在本機畫好的試穿結果。' : state.status?.tryon?.candidates > 1 ? '精選模式畫 3 張挑 1，約 30～60 秒；第一次用還要多等模型載入。' : '約 10～20 秒；第一次用還要多等模型載入。'));
       try {
         const r = await api.tryOn(itemIds, seed);
         clearInterval(timer);
@@ -247,7 +247,7 @@ export function openTryOn(itemIds, title = '') {
             onpointerdown: () => compare.classList.add('on'), onpointerup: () => compare.classList.remove('on'),
             onpointerleave: () => compare.classList.remove('on'),
           }, '按住看原照')));
-        actions.replaceChildren(
+        actions.replaceChildren(...[
           h('button.btn.btn-ghost.btn-sm', { onclick: () => { seed++; run(); } }, icon('refresh-cw', 'i-sm'), '換一張'),
           h('a.btn.btn-ghost.btn-sm', { href: r.url, download: 'tryon.jpg' }, icon('download', 'i-sm'), '存檔'),
           h('button.btn.btn-ghost.btn-sm', { onclick: async (e) => {
@@ -255,9 +255,9 @@ export function openTryOn(itemIds, title = '') {
             try { await api.saveCover(itemIds, r.url, title); await loadAll(); toast('已存成穿搭封面：在「穿搭 → 收藏」看得到'); }
             catch (err) { toast(err.message, { error: true }); btn.disabled = false; }
           } }, icon('bookmark', 'i-sm'), '存成封面'),
-          h('button.btn.btn-ghost.btn-sm', { onclick: async () => { if (await adjustBodyPhoto()) { seed = 0; run(); } } }, icon('crop', 'i-sm'), '調整範圍'),
-          h('button.btn.btn-ghost.btn-sm', { onclick: async () => { if (await pickBodyPhoto()) { seed = 0; run(); } } }, icon('camera', 'i-sm'), '換照片'),
-        );
+          DEMO ? null : h('button.btn.btn-ghost.btn-sm', { onclick: async () => { if (await adjustBodyPhoto()) { seed = 0; run(); } } }, icon('crop', 'i-sm'), '調整範圍'),
+          DEMO ? null : h('button.btn.btn-ghost.btn-sm', { onclick: async () => { if (await pickBodyPhoto()) { seed = 0; run(); } } }, icon('camera', 'i-sm'), '換照片'),
+        ].filter(Boolean));
       } catch (e) {
         clearInterval(timer);
         if (e.code === 'need-photo') return askPhoto();

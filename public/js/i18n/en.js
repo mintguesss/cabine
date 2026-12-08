@@ -22,6 +22,7 @@ export const TERMS = {
   // 使用者自己改名時常用的修飾詞
   象牙白: 'ivory', 深藍: 'dark indigo', 燕麥色: 'oatmeal', 絲質: 'silk', 羊毛: 'wool', 喀什米爾: 'cashmere', 府綢: 'poplin',
   麻花: 'cable-knit', 打褶: 'pleated', 直筒: 'straight', V領: 'V-neck', 羊毛大衣: 'wool coat', 低跟鞋: 'low-heel pumps',
+  美麗諾: 'merino', 米色: 'beige', 夾克: 'jacket', 德比鞋: 'derby shoes', 切爾西靴: 'chelsea boots', 公事包: 'briefcase', 皮錶帶: 'leather-strap',
   // 品項：上衣
   T恤: 't-shirt', 印花T恤: 'graphic tee', 長袖T恤: 'long-sleeve tee', 襯衫: 'shirt', 牛津襯衫: 'oxford shirt', 格紋法蘭絨襯衫: 'flannel shirt',
   牛仔襯衫: 'chambray shirt', 夏威夷襯衫: 'Hawaiian shirt', 古巴領短袖襯衫: 'camp-collar shirt', 女衫: 'blouse', 荷葉邊蕾絲襯衫: 'ruffled lace blouse',
@@ -72,8 +73,16 @@ export default {
   重新處理需要本機辨識模型: 'Reprocessing needs the local recognition models', '這件沒有原始照片，請重新拍一張': 'This item has no original photo. Take a new one.',
   照片來源: 'Photo credits',
   '這個瀏覽器（線上試用版）': 'This browser (online demo)',
-  '線上試用版：示範衣櫃，改動只存在這個瀏覽器。拍照辨識、AI 整理和試穿要安裝在自己的電腦。': 'Online demo: a sample closet, and your changes stay in this browser. Photo recognition, AI cleanup and try-on need Cabine installed on your own computer.',
+  '線上試用版：示範衣櫃，改動只存在這個瀏覽器。新增頁有辨識展示，收藏的穿搭有試穿結果；要用自己的照片，請安裝在自己的電腦。': 'Online demo: a sample closet, and your changes stay in this browser. See recognition on the Add page and try-ons on saved outfits; to use your own photos, install Cabine on your computer.',
   還原: 'Reset', '安裝 Cabine': 'Install Cabine', 已還原示範衣櫃: 'Sample closet restored', 試用版: 'Demo',
+  '試用版不能上傳照片：點上面的示範照片看辨識，或在自己的電腦安裝 Cabine。': "The demo can't upload photos. Tap a sample photo above to see recognition, or install Cabine on your own computer.",
+  '點一張照片，看 Cabine 怎麼辨識': 'Tap a photo to see Cabine recognise it',
+  '這些照片真的在本機辨識過，這裡重播當時的過程：找出每一件、去背、寫好品項和顏色。辨識完可以加進示範衣櫃。': 'These photos were really run through Cabine on a PC; this replays what happened: every piece found, cut out and labelled with type and colour. Add the results to the sample closet afterwards.',
+  // 示範衣櫃收藏穿搭的名字
+  週一早會: 'Monday meeting', 週末午餐: 'Weekend lunch', 看展: 'Gallery visit', 簡報日: 'Presentation day',
+  床上平拍: 'Flat lay on a bed', 鏡子自拍: 'Mirror selfie', 椅子上: 'Over a chair', 吊衣架: 'Clothes rail',
+  '試用版只準備了「穿搭 → 收藏」那幾套的試穿結果。安裝在自己的電腦，任何穿搭都能試穿。': 'The demo only has try-ons for the outfits under Outfits → Saved. Install Cabine on your own computer to try on anything.',
+  '試用版：顯示事先在本機畫好的試穿結果。': 'Demo: showing a try-on drawn earlier on a PC.',
   '線上試用版不能用這個功能：在自己的電腦安裝 Cabine，就能拍照辨識、AI 整理和試穿。': "This isn't available in the online demo. Install Cabine on your own computer for photo recognition, AI cleanup and try-on.",
   '安裝成 App': 'Install the app', '已經是 App 模式。': "You're using the installed app.",
   '裝到主畫面或電腦的應用程式清單，像一般 App 一樣全螢幕打開，也能收每日通知。': 'Add it to your home screen or app list: it opens full-screen like any app and can get daily notifications.',

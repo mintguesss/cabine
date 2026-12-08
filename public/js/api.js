@@ -115,7 +115,8 @@ export async function restoreBackup(file, apply) {
  */
 export async function analyze(body, onEvent, signal) {
   if (DEMO) {
-    const { NEEDS_INSTALL } = await import('./demo.js');
+    const { NEEDS_INSTALL, demoAnalyze } = await import('./demo.js');
+    if (body.scan) return demoAnalyze(body, onEvent, signal);
     throw new ApiError(NEEDS_INSTALL().message, 400, 'demo');
   }
   let res;
