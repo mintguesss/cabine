@@ -1,5 +1,5 @@
 // Service worker：介面檔案先用網路、失敗用快取；衣物圖片檔名不會變，快取優先（離線也看得到衣櫃）。
-const SHELL_CACHE = 'cabine-shell-v16';
+const SHELL_CACHE = 'cabine-shell-v17';
 const IMG_CACHE = 'cabine-images-v1';
 const SHARE_CACHE = 'cabine-share';
 const SHELL = [

@@ -217,7 +217,21 @@ await step('全身照：調整範圍後再存，之後可以用原圖重裁', as
   assert((await size(r2.photo))[0] === 1200, '整張應該是原尺寸');
   const files = (await fs.promises.readdir(path.join(data, 'images'))).filter((f) => f.startsWith('me-'));
   assert(files.length === 1, '舊的全身照沒有清掉：' + files.join(', '));
+
+  // 多張全身照：新增第二張（取名）會變成預設；可以改名、切換預設、刪掉其中一張
+  const r3 = await api('/api/me/photo', 'POST', { image: pic, crop: null, name: '側面' });
+  assert(r3.photos.length === 2 && r3.active === r3.added, '新增的那張應該變成預設');
+  assert(r3.photos.find((p) => p.id === r3.added).name === '側面', '名稱沒存到');
+  const first = r3.photos.find((p) => p.id !== r3.added).id;
+  const r4 = await api(`/api/me/photos/${first}`, 'PATCH', { name: '正面', active: true });
+  assert(r4.active === first && r4.photo === r4.photos.find((p) => p.id === first).photo, '切換預設沒生效');
+  assert(r4.photos.find((p) => p.id === first).name === '正面', '改名沒生效');
+  const st = await api('/api/status');
+  assert(st.tryon.photos.length === 2 && st.tryon.active === first, '狀態裡要列出全部全身照');
+  const r5 = await api(`/api/me/photos/${first}`, 'DELETE');
+  assert(r5.photos.length === 1 && r5.active === r3.added, '刪掉預設那張後，預設要換成剩下的');
   await api('/api/me/photo', 'DELETE');
+  assert(!(await fs.promises.readdir(path.join(data, 'images'))).some((f) => f.startsWith('me-')), '全部刪除後全身照檔案要清掉');
 });
 
 await step('想買清單：不算在衣櫃裡，能看搭配，買了移進衣櫃', async () => {

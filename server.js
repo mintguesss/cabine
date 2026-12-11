@@ -16,6 +16,7 @@ import * as backup from './lib/backup.js';
 import { claudeAvailable, usageSummary, AIError } from './lib/claude.js';
 import * as flatten from './lib/flatten.js';
 import { suggestFrame } from './lib/tryon-compose.js';
+import { unthrottle } from './lib/unthrottle.js';
 import { cleanChart, cleanBody } from './public/js/sizes.js';
 import { PALETTE } from './lib/colors.js';
 import * as notify from './lib/notify.js';
@@ -158,7 +159,7 @@ app.get('/api/status', async (req, res) => {
     },
     engine: settings.engine && (settings.engine === 'claude' ? claude : loc.available) ? settings.engine : (loc.available ? 'local' : claude ? 'claude' : null),
     flatten: { ...flatten.queueInfo(), auto: settings.autoFlatten !== false },
-    tryon: { available: flatten.flattenAvailable(), ...bodyPhotoInfo(settings), candidates: settings.tryonCandidates || 1 },
+    tryon: { available: flatten.flattenAvailable(), ...bodyPhotoInfo(), candidates: settings.tryonCandidates || 1 },
     season: seasonOf(),
     calendar: settings.calendarUrl || '',
     laundryRemind: settings.laundryRemind !== false,
@@ -455,13 +456,19 @@ app.post('/api/outfits/cover', async (req, res) => {
 app.delete('/api/outfits/:id', async (req, res) => { await store.deleteOutfit(req.params.id); res.json({ ok: true }); });
 
 // ---------- 虛擬試穿 ----------
-// 全身照只存在這台伺服器的 data/images/，不會送到任何外部服務
-// 原圖另外留一份（bodyPhotoSrc），使用者之後可以重新調整範圍；試穿用的是裁好的 bodyPhoto
-const bodyPhotoInfo = (s) => ({
-  photo: s.bodyPhoto ? '/images/' + s.bodyPhoto : null,
-  src: s.bodyPhoto ? '/images/' + (s.bodyPhotoSrc || s.bodyPhoto) : null,
-  crop: s.bodyPhotoCrop || null,
+// 全身照只存在這台伺服器的 data/images/，不會送到任何外部服務。每個人可以存好幾張、各自取名，試穿時挑一張。
+// 原圖另外留一份（src），使用者之後可以重新調整範圍；試穿用的是裁好的 file
+const photoView = (p) => p && ({
+  id: p.id, name: p.name || '',
+  photo: '/images/' + p.file,
+  src: '/images/' + (p.src || p.file),
+  crop: p.crop || null,
 });
+// 舊的欄位（photo／src／crop）是預設那張，photos 是全部
+const bodyPhotoInfo = () => {
+  const active = store.getBodyPhoto();
+  return { ...(photoView(active) || { photo: null, src: null, crop: null }), active: active?.id || null, photos: store.listBodyPhotos().map(photoView) };
+};
 /** 範圍（0～1 的比例）換成像素；太小或幾乎整張就不裁 */
 function cropBox(c, W, H) {
   if (!c || typeof c !== 'object') return null;
@@ -473,45 +480,62 @@ function cropBox(c, W, H) {
   if (box.width * box.height > W * H * 0.985) return null;
   return box;
 }
-async function saveBodyPhoto(src, crop, srcRef) {
+async function cropPhoto(src, crop) {
   const { width: W, height: H } = await sharp(src).metadata();
   const box = cropBox(crop, W, H);
   const out = box ? await sharp(src).extract(box).jpeg({ quality: 92 }).toBuffer() : src;
-  const norm = box && { x: box.left / W, y: box.top / H, w: box.width / W, h: box.height / H };
-  await store.setBodyPhoto(out, { src: box ? srcRef : null, crop: norm });
-  return bodyPhotoInfo(store.getSettings());
+  return { out, crop: box && { x: box.left / W, y: box.top / H, w: box.width / W, h: box.height / H } };
 }
+const photoName = (v) => String(v ?? '').trim().slice(0, 20);
+// 新增一張（成為預設）
 app.post('/api/me/photo', async (req, res) => {
   const src = await sharp(decodeDataUrl(req.body?.image)).rotate()
     .resize(3200, 3200, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toBuffer();
-  res.json(await saveBodyPhoto(src, req.body?.crop, src));
+  const { out, crop } = await cropPhoto(src, req.body?.crop);
+  const ph = await store.addBodyPhoto(out, { src, crop, name: photoName(req.body?.name) });
+  res.json({ ...bodyPhotoInfo(), added: ph.id });
 });
 // 建議的範圍：找出照片裡的人，框成 3:4（上傳前帶縮小的照片；沒帶就用存著的原圖）
 app.post('/api/me/photo/frame', async (req, res) => {
   let buf = req.body?.image ? decodeDataUrl(req.body.image) : null;
   if (!buf) {
-    const s = store.getSettings();
-    const file = s.bodyPhotoSrc || s.bodyPhoto;
-    if (!file) return res.json({ crop: null });
-    buf = await fs.promises.readFile(path.join(store.IMAGE_DIR, file));
+    const ph = store.getBodyPhoto(req.body?.id);
+    if (!ph) return res.json({ crop: null });
+    buf = await fs.promises.readFile(path.join(store.IMAGE_DIR, ph.src || ph.file));
   }
   const crop = await suggestFrame(buf).catch((e) => { console.warn('找不到照片裡的人：', e.message); return null; });
   res.json({ crop });
 });
-// 用留著的原圖重新裁一次範圍
+// 用留著的原圖重新裁一次範圍（id 沒給就是預設那張）
 app.post('/api/me/photo/crop', async (req, res) => {
-  const s = store.getSettings();
-  const file = s.bodyPhotoSrc || s.bodyPhoto;
-  if (!file) return res.status(400).json({ error: '還沒有全身照' });
+  const ph = store.getBodyPhoto(req.body?.id);
+  if (!ph) return res.status(400).json({ error: '還沒有全身照' });
+  const file = ph.src || ph.file;
   const src = await fs.promises.readFile(path.join(store.IMAGE_DIR, file));
-  res.json(await saveBodyPhoto(src, req.body?.crop, file));
+  const { out, crop } = await cropPhoto(src, req.body?.crop);
+  await store.recropBodyPhoto(ph.id, out, { src: file, crop });
+  res.json(bodyPhotoInfo());
 });
+// 改名、設成預設
+app.patch('/api/me/photos/:id', async (req, res) => {
+  const patch = {};
+  if (req.body?.name !== undefined) patch.name = photoName(req.body.name);
+  if (req.body?.active) patch.active = true;
+  if (!(await store.updateBodyPhoto(req.params.id, patch))) return res.status(404).json({ error: '找不到這張全身照' });
+  res.json(bodyPhotoInfo());
+});
+app.delete('/api/me/photos/:id', async (req, res) => {
+  if (!(await store.deleteBodyPhoto(req.params.id))) return res.status(404).json({ error: '找不到這張全身照' });
+  res.json(bodyPhotoInfo());
+});
+// 刪掉全部
 app.delete('/api/me/photo', async (_req, res) => { await store.clearBodyPhoto(); res.json({ ok: true }); });
 
 app.post('/api/tryon', async (req, res) => {
   if (!flatten.flattenAvailable()) return res.status(503).json({ error: '試穿需要 AI 整理模型（FLUX.2 klein），安裝方式見 README' });
-  const photo = store.getSettings().bodyPhoto;
-  if (!photo) return res.status(400).json({ error: '請先在設定上傳一張全身照', code: 'need-photo' });
+  const ph = store.getBodyPhoto(req.body?.photoId);
+  if (!ph) return res.status(400).json({ error: '請先在設定上傳一張全身照', code: 'need-photo' });
+  const photo = ph.file;
   // fit：{ 衣物 id: 'tight'|'regular'|'loose'|'oversized' }，比較不同尺寸穿起來的樣子
   const fit = req.body?.fit && typeof req.body.fit === 'object' ? req.body.fit : {};
   const FITS = ['tight', 'regular', 'loose', 'oversized'];
@@ -526,16 +550,17 @@ app.post('/api/tryon', async (req, res) => {
   const file = path.join(store.IMAGE_DIR, name);
   if (!fs.existsSync(file)) {
     const t = Date.now();
-    const out = await serial(() => flatten.tryOn(fs.readFileSync(path.join(store.IMAGE_DIR, photo)), use, { seed, candidates }));
+    // 試穿是使用者正在等的：插隊到背景的提示預先計算前面
+    const out = await flatten.withTryOnPriority(() => serial(() => flatten.tryOn(fs.readFileSync(path.join(store.IMAGE_DIR, photo)), use, { seed, candidates })));
     await fs.promises.writeFile(file, out);
     console.log(`試穿完成：${use.map((i) => i.name).join('＋')}（${((Date.now() - t) / 1000).toFixed(1)} 秒）`);
   }
-  res.json({ url: '/images/' + name, used: use.map((i) => i.id) });
+  res.json({ url: '/images/' + name, used: use.map((i) => i.id), photoId: ph.id, photo: '/images/' + photo });
 });
 
 // 穿搭頁顯示建議時呼叫：背景先載入試穿模型、算好這幾套的提示，按下試穿就能直接開始生成
 app.post('/api/tryon/prepare', (req, res) => {
-  if (!flatten.flattenAvailable() || !store.getSettings().bodyPhoto) return res.json({ ok: false });
+  if (!flatten.flattenAvailable() || !store.getBodyPhoto()) return res.json({ ok: false });
   const lists = (Array.isArray(req.body?.outfits) ? req.body.outfits : []).slice(0, 8)
     .map((ids) => (Array.isArray(ids) ? ids : []).map(store.getItem).filter(Boolean));
   flatten.prepareTryOn(lists).catch((e) => console.warn('試穿預先載入失敗：', e.message));
@@ -611,8 +636,11 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: err.message || '伺服器錯誤' });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, (err) => {
+  // 埠被占用（舊的還沒關）：直接結束，讓外層（排程、pm2、Docker）重試，不要留一個沒在聽的程序
+  if (err) { console.error(`沒辦法使用埠 ${PORT}：${err.message}`); process.exit(1); }
   console.log(`衣櫃 AI：http://localhost:${PORT}`);
+  unthrottle(process.pid);
   if (!PASSWORD) console.log('（沒有設定 APP_PASSWORD：只允許本機、區網與 Tailscale 直接連線，經由 Cloudflare Tunnel 或公網的連線會被拒絕）');
   notify.startScheduler();
   backup.startAutoBackup();
@@ -621,6 +649,11 @@ app.listen(PORT, () => {
     : Promise.resolve();
   // 有人上傳過全身照：辨識模型載好後接著把試穿模型也載進來，第一次按試穿就不用多等
   warm.then(() => {
+    // 模型載完再設一次：Windows 有時在啟動後才把程序歸類成背景程式
+    unthrottle(process.pid);
     if (flatten.flattenAvailable() && store.anyBodyPhoto()) flatten.prepareTryOn([]).catch((e) => console.warn('試穿模型預先載入失敗：', e.message));
+    // 上次停下來時還沒整理完的，接著整理（不然會一直顯示「整理中」）
+    const left = store.pendingFlatten();
+    if (left.length) { console.log(`接著整理上次沒完成的 ${left.length} 件`); for (const id of left) flatten.enqueue(id).catch(() => {}); }
   });
 });

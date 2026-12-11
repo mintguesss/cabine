@@ -377,4 +377,9 @@ export default {
   '拖曳移動、雙指或拉桿縮放。頭到腳都留在框裡、人站在中間，試穿效果最好。': 'Drag to move; pinch or use the slider to zoom. Keep head to toe inside the frame, centred, for the best try-on.',
   紀錄: 'Log', 穿著紀錄: 'Wear log', '{n} 天': '{n} days', '（衣物已刪除）': '(item deleted)', '還沒有紀錄。按「今天穿這套」就會記在這裡。': 'Nothing logged yet. Tap "Wearing this today" and it shows up here.',
   '刪除{d}的紀錄？': 'Delete the record for {d}?', 穿完記得洗: 'Wash after wearing', 不用: 'Dismiss',
+  '全身照 {0}': 'Photo {0}', '{0} 張全身照': '{0} full-body photos', 預設: 'Default', 設為預設: 'Make default', 新增一張: 'Add one', 新增照片: 'Add photo',
+  全身照已新增: 'Full-body photo added', 已刪除全身照: 'Full-body photo deleted', '例如：正面、長髮、穿西裝': 'e.g. front, long hair, in a suit',
+  '刪除「{0}」？': 'Delete “{0}”?', '這張照片和目前的試穿結果都會刪掉（存成封面的不受影響）。': 'This photo and current try-on results will be deleted (saved outfit covers stay).',
+  '可以存好幾張（不同髮型、姿勢），取個名字，試穿時再挑要用哪張。': 'Keep several (different hair, poses), name them, and pick one when you try on.',
+  找不到這張全身照: 'That full-body photo is gone', '約 15～30 秒；第一次用還要多等模型載入。': 'About 15–30 seconds; the first run also waits for the model to load.',
 };

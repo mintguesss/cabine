@@ -24,8 +24,10 @@ if (process.argv[2] === '--snapshot') {
   const outfits = keep(db.outfits);
   // 示範用的全身照（虛構模特兒）和收藏穿搭的試穿封面：試用版的試穿就是顯示這些
   // 改名成 demo-model.jpg：me-*.jpg 是使用者自己的全身照
-  const body = db.settings?.bodyPhoto ? 'demo-model.jpg' : null;
-  if (body) fs.copyFileSync(path.join(src, 'images', db.settings.bodyPhoto), path.join(DEMO, 'images', body));
+  const st = db.settings || {};
+  const model = st.bodyPhoto || (st.bodyPhotos || []).find((p) => p.id === st.bodyPhotoId)?.file || st.bodyPhotos?.[0]?.file;
+  const body = model ? 'demo-model.jpg' : null;
+  if (body) fs.copyFileSync(path.join(src, 'images', model), path.join(DEMO, 'images', body));
   for (const o of outfits) if (o.cover) copy(o.cover);
   const tryons = body ? outfits.filter((o) => o.cover).map((o) => ({ itemIds: o.itemIds, files: [o.cover] })) : [];
   const out = { version: Date.now().toString(36), items: db.items, outfits, wears: keep(db.wears), feedback: keep(db.feedback), body, tryons };

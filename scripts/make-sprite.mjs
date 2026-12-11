@@ -6,7 +6,7 @@ const ICONS = ['shirt', 'plus', 'camera', 'image', 'images', 'link', 'sparkles',
   'map-pin', 'footprints', 'circle-alert', 'info', 'wifi-off', 'lock', 'chart-pie', 'loader-circle', 'cloud-sun', 'cloud-drizzle',
   'cloud-fog', 'cloud-lightning', 'grid-2x2', 'house', 'user-round', 'palette', 'tag', 'cpu', 'zap', 'arrow-right', 'eye-off', 'ellipsis', 'download', 'person-standing',
   'thumbs-up', 'thumbs-down', 'luggage', 'archive', 'bell', 'bell-off', 'languages', 'calendar-clock', 'upload', 'washing-machine', 'share-2', 'users', 'user-plus',
-  'crop', 'zoom-in', 'zoom-out', 'maximize'];
+  'crop', 'zoom-in', 'zoom-out', 'maximize', 'star'];
 const dir = 'node_modules/lucide-static/icons/';
 const symbols = ICONS.map((n) => {
   const svg = fs.readFileSync(dir + n + '.svg', 'utf8');

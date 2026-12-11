@@ -746,3 +746,22 @@ a { color: inherit; text-decoration: none; }
 .laundry-text { flex: 1; min-width: 0; display: grid; font-size: 13px; line-height: 1.35; }
 .laundry-text span { opacity: .75; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .laundry-bar .btn-sm { white-space: nowrap; }
+/* 多張全身照：設定頁的格子、試穿面板上挑照片的一排 */
+.bp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; }
+.bp-tile { display: grid; gap: 6px; align-content: start; }
+.bp-img { position: relative; }
+.bp-img img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--r-sm, 10px); display: block; background: var(--card-2); border: 1px solid var(--line); }
+.bp-tile.on .bp-img img { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.bp-badge { position: absolute; left: 6px; top: 6px; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink, #fff); }
+.bp-badge .i-sm { width: 12px; height: 12px; }
+.bp-name.input { height: 34px; padding: 0 8px; font-size: 13px; }
+.bp-acts { display: flex; gap: 2px; justify-content: center; }
+.bp-acts .btn { padding-left: 8px; padding-right: 8px; }
+.bp-add { aspect-ratio: 3 / 4; display: grid; place-content: center; justify-items: center; gap: 6px; border: 1px dashed var(--line-2, var(--line)); border-radius: var(--r-sm, 10px); background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.bp-add:hover { color: var(--ink); border-color: var(--ink-2); }
+.crop-name { margin: 0 0 12px; }
+.tryon-pick { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; padding-bottom: 2px; }
+.tryon-pick[hidden] { display: none; }
+.tp-chip { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 3px 10px 3px 3px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
+.tp-chip img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: var(--card-2); }
+.tp-chip.on { border-color: var(--accent); color: var(--ink); box-shadow: 0 0 0 1px var(--accent); }

@@ -428,13 +428,14 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/encode":
                 req = json.loads(data or b"{}")
                 done = 0
-                with _lock:
-                    for job in (req.get("tryon") or [])[:8]:
-                        # 新格式 {mode, garments:[{kind,desc}]}；舊格式是 kind 字串清單
-                        gs, mode, keep = (job.get("garments") or [], job.get("mode", "replace"), job.get("keep")) if isinstance(job, dict) else (job, "replace", None)
-                        if gs:
+                for job in (req.get("tryon") or [])[:8]:
+                    # 新格式 {mode, garments:[{kind,desc}]}；舊格式是 kind 字串清單
+                    gs, mode, keep = (job.get("garments") or [], job.get("mode", "replace"), job.get("keep")) if isinstance(job, dict) else (job, "replace", None)
+                    if gs:
+                        # 一次只鎖一套：試穿請求可以排在兩套之間，不用等整批算完
+                        with _lock:
                             encode_cached(tryon_prompt(gs[:5], mode, keep))
-                            done += 1
+                        done += 1
                 return self._send(200, json.dumps({"ok": True, "encoded": done}).encode())
             if self.path == "/tryon":
                 req = json.loads(data)
