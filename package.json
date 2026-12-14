@@ -26,13 +26,13 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
+    "@anthropic-ai/sdk": "^1.20.0",
     "@fontsource/bodoni-moda": "^5.3.1",
     "@fontsource/jost": "^5.3.1",
     "@fontsource/noto-sans-tc": "^5.3.2",
     "@huggingface/transformers": "^4.3.2",
     "express": "^5.3.0",
-    "lucide-static": "^1.88.0",
+    "lucide-static": "^1.90.0",
     "sharp": "^0.35.6",
     "web-push": "^4.0.0",
     "zod": "^4.6.7"
