@@ -11,13 +11,17 @@ import { sizeFold, adviseSize } from '../sizeui.js';
 // wish：看「想買清單」（還沒買的衣服，不算在衣櫃裡）
 const view = { cat: '全部', q: '', sort: 'new', color: null, season: null, laundry: false, wish: false };
 const ownedItems = () => state.items.filter((i) => !i.archived && !i.wish);
+// 多選（長按一件進入）：選到的 id；null＝沒在多選
+let sel = null;
 
 export function renderCloset(root) {
   const t = tax();
   if (/[?&]wish=1/.test(location.hash)) { view.wish = true; view.cat = '全部'; history.replaceState(null, '', location.pathname + '#/closet'); }
   const wishes = state.items.filter((i) => i.wish && !i.archived);
   const items = view.wish ? wishes : ownedItems();
-  const switchList = () => { view.wish = !view.wish; view.cat = '全部'; view.laundry = false; draw(); };
+  const switchList = () => { view.wish = !view.wish; view.cat = '全部'; view.laundry = false; sel = null; draw(); };
+  if (sel) for (const id of [...sel]) if (!items.some((i) => i.id === id)) sel.delete(id);
+  if (sel && !sel.size) sel = null;
 
   const worn = items.filter((i) => i.wearCount > 0).length;
   const total = items.reduce((n, i) => n + (priceOf(i) || 0), 0);
@@ -95,22 +99,83 @@ export function renderCloset(root) {
       grid.replaceChildren(h('div.empty', { style: { gridColumn: '1 / -1' } }, h('p', '沒有符合條件的衣物')));
       return;
     }
-    grid.replaceChildren(...list.map((it, k) => itemCard(it, k)));
+    grid.replaceChildren(...list.map((it, k) => itemCard(it, k, { toggle, start })));
+    selBar(list);
   }
   function draw() { renderCloset(root); }
+
+  // 多選：長按一件開始，之後點一下就是加選／取消；底下出現批次操作列
+  document.querySelector('.sel-bar')?.remove();
+  const bar = h('div.sel-bar', { role: 'toolbar', 'aria-label': '多選操作' });
+  function start(id) { sel = new Set([id]); navigator.vibrate?.(15); drawGrid(); }
+  function toggle(id) { sel.has(id) ? sel.delete(id) : sel.add(id); if (!sel.size) sel = null; drawGrid(); }
+  function stop() { sel = null; drawGrid(); }
+  function selBar(list) {
+    document.querySelector('.tabbar')?.classList.toggle('sel-hidden', !!sel);
+    if (!sel) { bar.remove(); return; }
+    const all = list.length && list.every((i) => sel.has(i.id));
+    const picked = () => [...sel].map(itemById).filter(Boolean);
+    bar.replaceChildren(
+      h('button.btn.btn-ghost.btn-icon', { onclick: stop, 'aria-label': '取消多選' }, icon('x')),
+      h('span.sel-count', t2('已選 {n} 件', sel.size)),
+      h('button.btn.btn-ghost.btn-sm', { onclick: () => { sel = all ? null : new Set(list.map((i) => i.id)); drawGrid(); } }, all ? '全不選' : '全選'),
+      !view.wish && h('button.btn.btn-ghost.btn-sm', { onclick: async () => {
+        const its = picked();
+        try {
+          for (const it of its) upsertItem(await api.updateItem(it.id, { archived: true }));
+          toast(t2('已封存 {n} 件：可以在「日誌」放回衣櫃', its.length));
+        } catch (e) { toast(e.message, { error: true }); }
+        sel = null; draw();
+      } }, icon('archive', 'i-sm'), '封存'),
+      h('button.btn.btn-danger.btn-sm', { onclick: async () => {
+        const its = picked();
+        const ok = await confirmSheet({ title: t2('刪除這 {n} 件衣物？', its.length), body: its.map((i) => i.name).join('、') + tt('。包含它們的收藏穿搭也會刪除，無法復原。'), ok: '刪除', danger: true });
+        if (!ok) return;
+        let n = 0;
+        try { for (const it of its) { await api.deleteItem(it.id); removeItem(it.id); n++; } toast(t2('已刪除 {n} 件', n)); }
+        catch (e) { toast(e.message, { error: true }); }
+        sel = null; draw();
+      } }, icon('trash-2', 'i-sm'), '刪除'),
+    );
+    if (!bar.isConnected) document.body.append(bar);
+  }
 
   root.replaceChildren(head, toolbar, meta, grid);
   drawGrid();
 }
 
-function itemCard(it, k) {
+/** 離開衣櫃頁時收起多選（main.js 換頁時呼叫） */
+export function leaveCloset() {
+  sel = null;
+  document.querySelector('.sel-bar')?.remove();
+  document.querySelector('.tabbar')?.classList.remove('sel-hidden');
+}
+
+const LONG_PRESS = 450;
+function itemCard(it, k, { toggle, start }) {
   const palette = tax().colors;
   const idle = daysSince(it.lastWorn);
-  return h('article.card', { style: { animationDelay: `${Math.min(k, 16) * 35}ms` }, onclick: () => openItem(it.id), tabindex: 0,
-    onkeydown: (e) => { if (e.key === 'Enter') openItem(it.id); } },
+  // 長按：按住不動 0.45 秒進入多選；放開後的那次點擊不算（不然會馬上又取消選取或打開這件）
+  let timer = null, x0 = 0, y0 = 0, fired = false;
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  const on = sel?.has(it.id);
+  return h('article.card' + (sel ? '.selecting' : '') + (on ? '.selected' : ''), {
+    style: { animationDelay: sel ? '0ms' : `${Math.min(k, 16) * 35}ms`, animation: sel ? 'none' : null }, tabindex: 0, 'aria-pressed': sel ? String(!!on) : null,
+    onpointerdown: (e) => {
+      if (e.button) return;
+      fired = false; x0 = e.clientX; y0 = e.clientY; cancel();
+      timer = setTimeout(() => { timer = null; fired = true; sel ? toggle(it.id) : start(it.id); }, LONG_PRESS);
+    },
+    onpointermove: (e) => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) cancel(); },
+    onpointerup: cancel, onpointercancel: cancel, onpointerleave: cancel,
+    oncontextmenu: (e) => e.preventDefault(),
+    onclick: () => { if (fired) { fired = false; return; } sel ? toggle(it.id) : openItem(it.id); },
+    onkeydown: (e) => { if (e.key === 'Enter') sel ? toggle(it.id) : openItem(it.id); } },
+  sel && h('span.card-check', on ? icon('check', 'i-sm') : null),
   h('div.card-img' + (it.images?.flat ? '.flat' : ''), h('img', { src: imgUrl(it, it.images?.flat ? 'flat' : 'thumb'), alt: it.name, loading: 'lazy', decoding: 'async' }),
     // 放在圖片裡（右下角），才不會蓋到下面的名稱
-    it.flatStatus === 'pending' && h('span.card-busy', icon('loader-circle', 'i-sm spin'), '整理中')),
+    it.redoStatus === 'running' ? h('span.card-busy', icon('loader-circle', 'i-sm spin'), '重新辨識中')
+      : it.flatStatus === 'pending' ? h('span.card-busy', icon('loader-circle', 'i-sm spin'), '整理中') : null),
   it.favorite && h('span.card-fav', icon('heart')),
   it.wish ? priceOf(it) != null && h('span.card-tag', fmtMoney(priceOf(it)))
     : it.laundry ? h('span.card-tag.card-wash', icon('washing-machine', 'i-sm'), '待洗') : idle != null && idle > 60 && h('span.card-tag', `${idle} 天沒穿`),
@@ -218,6 +283,37 @@ function openFilter(redraw) {
 }
 
 /** 衣物詳細：大圖、統計、編輯、刪除、用這件搭配。 */
+/**
+ * 重新辨識前先問：要 AI 自己重新判斷，還是告訴它這件其實是什麼（辨識錯的時候最有用）。
+ * 回傳 null＝交給 AI、類別名稱＝提示、undefined＝取消
+ */
+function redoSheet(it) {
+  const GARMENT = ['上衣', '下身', '洋裝連身', '外套'];
+  const opts = [
+    [null, '讓 AI 重新判斷', 'sparkles', ''],
+    ...(GARMENT.includes(it.category) || !it.category ? [
+      ['上衣', '這是上衣', 'shirt', '和下面的裙子、褲子是分開的兩件'],
+      ['下身', '這是裙子或褲子', 'square-dashed', '和上面的上衣是分開的兩件'],
+      ['洋裝連身', '這是一件洋裝／連身', 'person-standing', '上下是同一件，不要拆開'],
+      ['外套', '這是外套', 'layers', ''],
+    ] : []),
+  ];
+  return new Promise((resolve) => {
+    let answer;
+    sheet((close) => h('div',
+      h('h3.display-zh', { style: { fontSize: '24px' } }, '重新去背與辨識'),
+      h('p.lede', it.images?.source
+        ? '用當初上傳的完整照片重新去背、辨識，再重新整理商品圖。上次哪裡判斷錯，選一下這件其實是什麼會更準。'
+        : '這件只存了裁切過的小圖，重新辨識的效果比重新上傳差；判斷錯得很離譜時，刪掉重新上傳最準。'),
+      h('p.note', '你改過的種類、顏色等屬性會被新的結果取代。'),
+      h('div.redo-opts', opts.map(([hint, label, ic, sub]) => h('button.btn.btn-ghost.btn-block.redo-opt', {
+        onclick: () => { answer = hint; close(); },
+      }, icon(ic, 'i-sm'), h('span', h('b', label, it.category === hint ? h('em.redo-cur', '目前') : ''), sub && h('small', sub))))),
+      h('button.btn.btn-ghost.btn-block', { style: { marginTop: '6px' }, onclick: () => close() }, '取消'),
+    ), { onClose: () => resolve(answer) });
+  });
+}
+
 export function openItem(id) {
   const it = state.items.find((i) => i.id === id);
   if (!it) return;
@@ -308,15 +404,25 @@ export function openItem(id) {
       it.link && tool('link', '商品頁', { href: it.link, target: '_blank', rel: 'noopener' }),
     );
 
-    const moreActions = fold('item-more', '更多操作', '',
+    // 更多操作（重新辨識、封存、刪除…）：放在右上角「⋯」，不用滑到最下面
+    const moreList = () => (
       h('div.settings-list',
-        state.status?.engines?.local?.available && it.images?.context && h('button.btn.btn-ghost.btn-block.btn-sm', { onclick: async (e) => {
-          const ok = await confirmSheet({ title: '重新處理這件？', body: '用當初的照片重新去背、校正光線、辨識種類和顏色，再重新整理成商品圖。你改過的種類、顏色等屬性會被新的結果取代。', ok: '重新處理' });
-          if (!ok) return;
-          const btn = e.currentTarget; btn.disabled = true;
-          try { upsertItem(await api.redoItem(it.id)); close(); toast('已重新處理，商品圖整理好會自動換上'); }
+        state.status?.engines?.local?.available && (it.images?.context || it.images?.source) && h('button.btn.btn-ghost.btn-block.btn-sm', { onclick: async (e) => {
+          const btn = e.currentTarget; // 要在 await 之前拿：事件處理完 currentTarget 就變成 null
+          const hint = await redoSheet(it);
+          if (hint === undefined) return;
+          btn.disabled = true;
+          try { upsertItem(await api.redoItem(it.id, hint)); close(); toast('開始重新辨識：卡片上會顯示進度，好了會自動換上（約 10～30 秒，接著再整理商品圖）'); }
           catch (err) { toast(err.message, { error: true }); btn.disabled = false; }
-        } }, icon('refresh-cw', 'i-sm'), '重新去背與辨識'),
+        }, disabled: it.redoStatus === 'running' }, icon('refresh-cw', 'i-sm'), it.redoStatus === 'running' ? '重新辨識中…' : it.redoStatus === 'failed' ? '重新去背與辨識（上次失敗，再試一次）' : '重新去背與辨識'),
+        state.status?.flatten?.available && it.images?.flat && h('button.btn.btn-ghost.btn-block.btn-sm', { onclick: async (e) => {
+          const btn = e.currentTarget; // 要在 await 之前拿：事件處理完 currentTarget 就變成 null
+          const ok = await confirmSheet({ title: '不要這張商品圖？', body: 'AI 畫的商品圖會刪掉，衣櫃、穿搭拼貼和試穿改用去背的原圖。之後想再畫，按「AI 整理」就好。', ok: '刪掉商品圖' });
+          if (!ok) return;
+          btn.disabled = true;
+          try { const saved = await api.removeFlat(it.id); upsertItem(saved); Object.assign(it, saved); mode = 'cutout'; drawHero(); btn.remove(); toast('已改用去背圖'); }
+          catch (err) { toast(err.message, { error: true }); btn.disabled = false; }
+        } }, icon('image', 'i-sm'), '不要商品圖，改用去背圖'),
         !it.wish && h('button.btn.btn-ghost.btn-block.btn-sm', { onclick: async () => {
           try { upsertItem(await api.updateItem(it.id, { archived: true })); close(); toast('已封存：可以在「日誌」放回衣櫃'); }
           catch (e) { toast(e.message, { error: true }); }
@@ -326,12 +432,21 @@ export function openItem(id) {
           if (!ok) return;
           try { await api.deleteItem(it.id); removeItem(it.id); close(); toast('已刪除'); } catch (e) { toast(e.message, { error: true }); }
         } }, icon('trash-2', 'i-sm'), it.wish ? '刪除（不想買了）' : '刪除'),
-      ),
+      )
     );
+    const moreBtn = h('button.btn.btn-ghost.btn-icon', {
+      'aria-label': '更多操作', title: '更多操作',
+      onclick: () => sheet((close2) => {
+        const list = moreList();
+        // 按了任何一個就先把這個小面板關掉（之後的確認、選項會另外跳出來）
+        list.addEventListener('click', (e) => { if (e.target.closest('button')) close2(); }, true);
+        return h('div', h('h3.display-zh', { style: { fontSize: '22px', marginBottom: '14px' } }, '更多操作'), list);
+      }),
+    }, icon('ellipsis'));
 
     return h('div',
       h('div.sheet-head', h('span.eyebrow', [it.category, it.subcategory].filter(Boolean).join(' · ')),
-        h('div', { style: { display: 'flex', gap: '8px' } }, !it.wish && wash, fav, h('button.btn.btn-icon.sheet-close', { onclick: close, 'aria-label': '關閉' }, icon('x')))),
+        h('div', { style: { display: 'flex', gap: '8px' } }, moreBtn, !it.wish && wash, fav, h('button.btn.btn-icon.sheet-close', { onclick: close, 'aria-label': '關閉' }, icon('x')))),
       hero,
       // 想買的：「買了」這排操作放在搭配分析前面，不用往下滑
       it.wish ? [tools, wishPanel(it)] : [h('div.detail-stats',
@@ -344,7 +459,6 @@ export function openItem(id) {
       it.flatStatus === 'failed' && h('p.note', '上次整理失敗，可以再試一次。'),
       editor,
       it.category !== '配件' && sizeFold(it, async (patch) => { const saved = await api.updateItem(it.id, patch); upsertItem(saved); return saved; }),
-      moreActions,
       saveBar,
     );
   });

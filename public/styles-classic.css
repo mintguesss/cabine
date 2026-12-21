@@ -765,3 +765,57 @@ a { color: inherit; text-decoration: none; }
 .tp-chip { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 3px 10px 3px 3px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
 .tp-chip img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: var(--card-2); }
 .tp-chip.on { border-color: var(--accent); color: var(--ink); box-shadow: 0 0 0 1px var(--accent); }
+/* 自己搭一套 */
+.build-cta { display: flex; justify-content: flex-end; margin: 4px 0 14px; }
+.build-preview { margin-top: 10px; }
+.build-preview .look-canvas { max-width: min(240px, 30dvh * 0.8); margin: 0 auto; }
+.build-empty { aspect-ratio: 4 / 5; max-width: min(240px, 30dvh * 0.8); margin: 0 auto; display: grid; place-content: center; justify-items: center; gap: 8px; color: var(--muted); border: 1px dashed var(--line-2, var(--line)); border-radius: var(--r-sm, 10px); font-size: 13px; }
+.build-bar { display: flex; gap: 10px; align-items: center; margin: 12px 0 4px; }
+.build-bar .input { flex: 1; }
+.build-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.build-cat { margin-top: 12px; }
+.build-cat-head { display: flex; gap: 8px; align-items: baseline; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.build-cat-head small { color: var(--muted); font-size: 11px; }
+.build-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.build-item { flex: none; width: 84px; display: grid; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-sm, 10px); background: var(--card, transparent); color: var(--ink-2); font: inherit; font-size: 11px; cursor: pointer; text-align: center; }
+.build-item img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--card-2); border-radius: calc(var(--r-sm, 10px) - 2px); }
+.build-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.build-item.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--ink); }
+.build-actions { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 0 4px; margin-top: 8px; background: var(--paper); }
+.build-actions .btn { flex: 1; }
+/* ── 衣櫃多選（長按一件進入）─────────────────────────── */
+.card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.card-check { position: absolute; top: 18px; left: 18px; z-index: 2; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--ink-2); background: color-mix(in srgb, var(--paper) 85%, transparent); }
+.card.selected .card-check { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.card-check .i { width: 14px; height: 14px; stroke-width: 2.4; }
+.card.selecting .card-tag { display: none; }
+.card.selected { background: var(--card); }
+.card.selected .card-img img { transform: scale(0.9); }
+.tabbar.sel-hidden { visibility: hidden; }
+.sel-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; display: flex; align-items: center; gap: 6px;
+  min-height: calc(var(--tabbar-h) + var(--safe-b)); padding: 0 12px var(--safe-b);
+  background: color-mix(in srgb, var(--paper) 96%, transparent); border-top: 1px solid var(--line);
+  backdrop-filter: saturate(1.4) blur(18px); -webkit-backdrop-filter: saturate(1.4) blur(18px);
+}
+.sel-bar .sel-count { flex: 1; font-size: 13px; letter-spacing: 0.08em; }
+@media (min-width: 760px) {
+  .sel-bar { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(14px + var(--safe-b)); width: 520px; min-height: var(--tabbar-h); padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); box-shadow: var(--shadow); }
+}
+
+/* 重新辨識：這件其實是什麼 */
+.redo-opts { display: grid; gap: 8px; margin-top: 16px; }
+.redo-opt { justify-content: flex-start; text-align: left; gap: 12px; padding: 12px 14px; height: auto; border: 1px solid var(--line, rgba(0,0,0,.12)); }
+.redo-opt span { display: grid; gap: 2px; }
+.redo-opt small { color: var(--muted, #888); font-size: 12px; font-weight: 400; }
+.redo-cur { font-style: normal; font-size: 11px; font-weight: 400; margin-left: 8px; padding: 1px 6px; border-radius: 8px; background: var(--line, rgba(0,0,0,.08)); }
+/* 衣物頁：保暖度、正式度並排時只留圓點（文字說明太擠） */
+.two-col.scales .dots-scale > span { display: none; }
+.two-col.scales .dots-scale { gap: 4px; flex-wrap: nowrap; }
+.chip.chip-more { border-style: dashed; opacity: .8; }
+
+/* 推薦要一起搭配哪些類別 */
+.match-cats { display: flex; align-items: center; gap: 12px; }
+.match-cats .ctrl-label { margin: 0; flex: none; }
+/* 面板（確認視窗）打開時，提示訊息改到畫面上方，不要蓋住面板下面的按鈕 */
+body:has(#sheet-root .sheet) #toast-root { bottom: auto; top: calc(12px + var(--safe-t)); }

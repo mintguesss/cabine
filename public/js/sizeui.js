@@ -78,7 +78,7 @@ export function sizeFold(it, save) {
     return [it.size && t('選 {s}', { s: it.size }), rec?.best && t('建議 {s}', { s: rec.best }), !it.size && !rec?.best && it.sizeChart && t('有尺寸表')]
       .filter(Boolean).join('・') || t('還沒填');
   };
-  const el = fold('item-size', '尺寸', summary, body2);
+  const el = fold(null, '尺寸', summary, body2);
   const commit = async (patch) => {
     try { Object.assign(it, await save(patch)); draw(); el.update(); } catch (e) { toast(e.message, { error: true }); }
   };

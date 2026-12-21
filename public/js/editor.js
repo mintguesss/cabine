@@ -3,6 +3,7 @@ import { h, icon, fold } from './ui.js';
 import { tax, state } from './state.js';
 import { t as tl, tr } from './i18n.js';
 
+const LENGTHS = { 上衣: ['短版', '一般', '長版'], 外套: ['短版', '一般', '長版'], 下身: ['短', '及膝', '中長', '長'], 洋裝連身: ['短', '及膝', '中長', '長'] };
 const SCALE_HINT = { warmth: ['很薄', '薄', '適中', '保暖', '很保暖'], formality: ['居家', '休閒', '日常', '正式', '禮服'] };
 
 /**
@@ -14,10 +15,15 @@ export function attrEditor(attrs, onChange = () => {}) {
   let set = (k, v) => { attrs[k] = v; onChange({ [k]: v }); };
   const wrap = h('div.editor');
 
-  const chipToggle = (list, key, { max = 99 } = {}) => {
+  // collapse：選項很多時（風格）平常只列已選的，按「＋」才展開全部
+  const chipToggle = (list, key, { max = 99, collapse = false } = {}) => {
     const box = h('div.chips.wrap');
+    let expanded = !collapse;
     const draw = () => {
-      box.replaceChildren(...list.map((v) => h('button.chip.chip-sm', {
+      const shown = expanded ? list : list.filter((v) => (attrs[key] || []).includes(v));
+      const toggle = collapse && h('button.chip.chip-sm.chip-more', { type: 'button', onclick: () => { expanded = !expanded; draw(); } },
+        expanded ? '收起' : shown.length ? '＋ 其他' : '＋ 選擇');
+      box.replaceChildren(...shown.map((v) => h('button.chip.chip-sm', {
         type: 'button', 'aria-pressed': String((attrs[key] || []).includes(v)),
         onclick: () => {
           const cur = new Set(attrs[key] || []);
@@ -25,7 +31,7 @@ export function attrEditor(attrs, onChange = () => {}) {
           set(key, list.filter((x) => cur.has(x)));
           draw();
         },
-      }, v)));
+      }, v)), toggle || '');
     };
     draw();
     return box;
@@ -43,6 +49,10 @@ export function attrEditor(attrs, onChange = () => {}) {
     draw();
     return box;
   };
+
+  // 下拉選單（可以留空＝不確定）
+  const pick = (key, list) => h('select.select', { onchange: (e) => set(key, e.target.value || null) },
+    [['', '不確定'], ...list.map((v) => [v, v])].map(([v, label]) => h('option', { value: v, selected: (attrs[key] || '') === v }, label)));
 
   // 名稱
   const nameIn = h('input.input.input-title', { value: attrs.name || '', 'aria-label': '名稱', oninput: (e) => set('name', e.target.value) });
@@ -83,7 +93,7 @@ export function attrEditor(attrs, onChange = () => {}) {
 
   // 常用的放外面；其他屬性和購買資訊收起來，標題列顯示摘要
   const attrSummary = () => [
-    attrs.pattern, attrs.material, ...(attrs.styles || []),
+    attrs.pattern, attrs.material, attrs.neckline, ...(attrs.styles || []),
     attrs.seasons?.length === 4 ? '四季' : (attrs.seasons || []).join(''),
     attrs.warmth && `${tl('保暖度')} ${attrs.warmth}`,
   ].filter(Boolean).map(tr).join('・');
@@ -97,22 +107,42 @@ export function attrEditor(attrs, onChange = () => {}) {
 
   // 顏色：標題列顯示色點和名稱，點開才是整個色盤
   colorDots = h('span.fold-dots');
-  const colors = fold('item-colors', '顏色', '', colorBox);
+  const colors = fold(null, '顏色', '', colorBox);
   colors.querySelector('.fold-sum').before(colorDots);
   colors.querySelector('.fold-sum').append(colorNames);
   drawColors();
-  const more = fold('item-attrs', '更多屬性', attrSummary,
+  const more = fold(null, '更多屬性', attrSummary,
     h('div.two-col',
       h('div.field', h('label', '花紋'), sel('pattern', t.patterns)),
       h('div.field', h('label', '材質'), sel('material', t.materials)),
     ),
-    h('div.field', h('label', '風格（最多 3 個）'), chipToggle(t.styles, 'styles', { max: 3 })),
+    ['上衣', '洋裝連身', '外套'].includes(attrs.category) && h('div.two-col',
+      // 袖長：「綁在前面」是有長袖、但展示時袖子繞到前面綁起來（商品圖不會在兩邊多畫袖子，試穿會穿在手臂上）
+      h('div.field', h('label', '袖長'),
+        h('select.select', { onchange: (e) => { const v = e.target.value; set('tiedSleeves', v === 'tied'); set('sleeve', v === 'tied' ? '長袖' : v || null); } },
+          [['', '不確定'], ['無袖', '無袖'], ['短袖', '短袖'], ['長袖', '長袖'], ...(attrs.category === '上衣' ? [['tied', '長袖（袖子綁在前面）']] : [])]
+            .map(([v, label]) => h('option', { value: v, selected: (attrs.tiedSleeves ? 'tied' : attrs.sleeve || '') === v }, label)))),
+      h('div.field', h('label', '領型'),
+        h('select.select', { onchange: (e) => set('neckline', e.target.value || null) },
+          [['', '一般'], ['一字領', '一字領（平肩）'], ['平口', '平口（有肩帶）'], ['V領', 'V 領'], ['方領', '方領']].map(([v, label]) => h('option', { value: v, selected: (attrs.neckline || '') === v }, label))))),
+    // 下襬：試穿時上衣要蓋在裙子、褲子外面還是紮進去
+    attrs.category === '上衣' && h('div.field', h('label', '下襬'),
+      h('select.select', { onchange: (e) => set('hem', e.target.value || null) },
+        [['', '不指定'], ['外放', '放在外面（蓋住裙頭、褲頭）'], ['紮進', '紮進去']].map(([v, label]) => h('option', { value: v, selected: (attrs.hem || '') === v }, label)))),
+    // 版型、長度：穿搭推薦看上下身比例（上寬下窄、短版配高腰…）
+    LENGTHS[attrs.category] && h('div.two-col',
+      h('div.field', h('label', '版型'), pick('fitType', ['寬鬆', '一般', '合身'])),
+      h('div.field', h('label', '長度'), pick('length', LENGTHS[attrs.category])),
+    ),
+    h('div.field', h('label', '風格（最多 3 個）'), chipToggle(t.styles, 'styles', { max: 3, collapse: true })),
     h('div.field', h('label', '季節'), chipToggle(t.seasons, 'seasons')),
-    h('div.field', h('label', '保暖度'), scale('warmth')),
-    h('div.field', h('label', '正式度'), scale('formality')),
+    h('div.two-col.scales',
+      h('div.field', h('label', '保暖度'), scale('warmth')),
+      h('div.field', h('label', '正式度'), scale('formality')),
+    ),
     h('div.field', h('label', '適合場合'), chipToggle(t.occasions, 'occasions')),
   );
-  const buy = fold('item-buy', '購買資訊', buySummary,
+  const buy = fold(null, '購買資訊', buySummary,
     h('div.two-col',
       h('div.field', h('label', '品牌'), h('input.input', { value: attrs.brand || '', oninput: (e) => set('brand', e.target.value || null) })),
       h('div.field', h('label', '價格'), h('input.input', { value: attrs.price ?? '', inputmode: 'decimal', placeholder: '例如 590',

@@ -151,3 +151,29 @@ export async function shareLook(collageEl, title, reasons) {
     toast(t('已下載穿搭圖'));
   } catch (e) { toast(e.message, { error: true }); }
 }
+
+// 先抓好的圖：iPhone 的分享選單只能在點下去的當下叫出來，點了才去抓圖就來不及了
+const ready = new Map();
+export function preloadImage(url, name) {
+  if (!ready.has(url)) ready.set(url, fetch(url).then((r) => r.blob()).then((b) => new File([b], name, { type: b.type || 'image/jpeg' })).catch(() => null));
+}
+const standalone = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+
+/** 存一張圖：手機用系統分享選單（iPhone 可選「儲存影像」），電腦才直接下載。
+ *  iPhone 加到主畫面時，直接點下載連結會把整個 App 換成那張圖、沒有返回鍵，所以絕不走那條路 */
+export async function saveImage(url, name) {
+  try {
+    preloadImage(url, name);
+    const file = await ready.get(url);
+    if (file && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    // 主畫面 App 裡分享不了：開新視窗看圖（有「完成」可以關），長按就能存
+    if (standalone()) { window.open(url, '_blank'); return; }
+    const a = document.createElement('a');
+    a.href = file ? URL.createObjectURL(file) : url;
+    a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    if (file) setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  } catch (e) { toast(e.message, { error: true }); }
+}

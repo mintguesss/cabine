@@ -31,14 +31,15 @@ export async function loadAll() {
 
 // 有衣物正在 AI 整理時定時重抓，整理好的圖會自動出現
 let pollTimer = null;
+const busy = (i) => i.flatStatus === 'pending' || i.redoStatus === 'running';
 export function watchFlatten() {
-  if (pollTimer || !state.items.some((i) => i.flatStatus === 'pending')) return;
+  if (pollTimer || !state.items.some(busy)) return;
   pollTimer = setInterval(async () => {
     try {
       const items = await api.items();
-      const changed = items.some((n) => { const o = state.items.find((x) => x.id === n.id); return !o || o.flatStatus !== n.flatStatus || o.images?.flat !== n.images?.flat; });
+      const changed = items.some((n) => { const o = state.items.find((x) => x.id === n.id); return !o || o.flatStatus !== n.flatStatus || o.redoStatus !== n.redoStatus || o.images?.flat !== n.images?.flat || o.images?.cutout !== n.images?.cutout; });
       if (changed) { state.items = items; cacheSave({ items, outfits: state.outfits, wears: state.wears, status: state.status }); emit(); }
-      if (!items.some((i) => i.flatStatus === 'pending')) { clearInterval(pollTimer); pollTimer = null; }
+      if (!items.some(busy)) { clearInterval(pollTimer); pollTimer = null; }
     } catch { /* 離線時下次再試 */ }
   }, 4000);
 }

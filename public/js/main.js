@@ -2,7 +2,7 @@
 import { h, icon, toast } from './ui.js';
 import { api, DEMO, profile, switchProfile } from './api.js';
 import { state, loadAll, onChange } from './state.js';
-import { renderCloset } from './views/closet.js';
+import { renderCloset, leaveCloset } from './views/closet.js';
 import { renderAdd } from './views/add.js';
 import { renderOutfits } from './views/outfits.js';
 import { renderJournal } from './views/journal.js';
@@ -32,6 +32,7 @@ function route() {
   const { name, params } = parseHash();
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.tab === name));
   if (current !== name) { viewEl.style.animation = 'none'; void viewEl.offsetWidth; viewEl.style.animation = ''; window.scrollTo(0, 0); }
+  if (name !== 'closet') leaveCloset();
   current = name;
   routes[name](viewEl, params);
 }

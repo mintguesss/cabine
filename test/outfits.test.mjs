@@ -148,3 +148,37 @@ test('想買清單：算出能跟哪些衣服搭、補上哪個缺口', () => {
   const shorts = item('w2', '下身', '短褲', '黑', { warmth: 1, seasons: ['夏'], wish: true });
   assert.equal(wishMatches(closet, shorts, { now: new Date(2026, 0, 10) }).season, '夏');
 });
+
+test('版型比例：寬鬆上衣配合身褲勝過寬配寬；長版上衣不配短褲', () => {
+  const c = [
+    item('a', '上衣', 'T恤', '白', { fitType: '寬鬆', length: '長版' }),
+    item('n', '下身', '窄管牛仔褲', '黑', { fitType: '合身', length: '長' }),
+    item('w', '下身', '寬褲', '黑', { fitType: '寬鬆', length: '長' }),
+    item('s', '下身', '短褲', '黑', { fitType: '一般', length: '短' }),
+  ];
+  const os = suggestOutfits(c, { temp: 24, count: 3 });
+  assert.deepEqual(os[0].itemIds.slice().sort(), ['a', 'n']);
+  assert.ok(os[0].reasons.some((r) => r.includes('上寬下窄')), os[0].reasons.join('｜'));
+  assert.ok(os.at(-1).itemIds.includes('s') || os.length < 3, '長版上衣配短褲排最後');
+});
+
+test('品項搭配：帽T 疊牛仔外套，不配西裝外套', () => {
+  const c = [
+    item('h', '上衣', '帽T', '灰', { warmth: 3 }),
+    item('j', '下身', '牛仔褲', '牛仔藍', { warmth: 3 }),
+    item('bz', '外套', '西裝外套', '黑', { warmth: 3 }),
+    item('dj', '外套', '牛仔外套', '牛仔藍', { warmth: 3 }),
+  ];
+  const os = suggestOutfits(c, { temp: 12, count: 2 });
+  assert.ok(os[0].itemIds.includes('dj'), os[0].itemIds.join('+'));
+  assert.ok(os[0].reasons.some((r) => r.includes('帽T 疊牛仔外套')), os[0].reasons.join('｜'));
+});
+
+test('選了不要配鞋子、包包、外套：推薦裡就沒有；指定一定要穿的那件照樣在', () => {
+  const kinds = (o) => o.itemIds.map((id) => closet.find((i) => i.id === id).category);
+  const list = suggestOutfits(closet, { temp: 16, count: 4, skip: ['鞋子', '包包'] });
+  assert.ok(list.length);
+  for (const o of list) assert.ok(!kinds(o).some((c) => ['鞋子', '包包'].includes(c)), kinds(o).join('+'));
+  for (const o of suggestOutfits(closet, { temp: 5, count: 4, skip: ['外套'] })) assert.ok(!kinds(o).includes('外套'));
+  for (const o of suggestOutfits(closet, { temp: 16, count: 2, skip: ['鞋子'], anchorId: 's1' })) assert.ok(o.itemIds.includes('s1'));
+});

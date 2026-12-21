@@ -1,5 +1,5 @@
 // 穿搭：依天氣、場合推薦整套，以雜誌拼貼呈現；可收藏、記錄今天穿了什麼。
-import { h, icon, toast, imgUrl, confirmSheet } from '../ui.js';
+import { h, icon, toast, imgUrl, confirmSheet, sheet } from '../ui.js';
 import { api } from '../api.js';
 import { state, tax, itemById, loadAll } from '../state.js';
 import { openItem } from './closet.js';
@@ -11,6 +11,10 @@ import { lang, locale, t } from '../i18n.js';
 
 const ctl = { occasion: '日常', temp: null, tab: 'suggest', anchor: null, results: null, gaps: [], loading: false, today: null, occasionPicked: false, shown: [] };
 const WEATHER_KEY = 'closet-weather';
+// 推薦要不要配外套、鞋子、包包：記在這台裝置上（存的是「不要配」的類別）
+const OPTIONAL = ['外套', '鞋子', '包包'];
+const SKIP_KEY = 'cabine-skip-cats';
+const skipCats = (() => { try { return new Set((JSON.parse(localStorage.getItem(SKIP_KEY)) || []).filter((c) => OPTIONAL.includes(c))); } catch { return new Set(); } })();
 
 // Open-Meteo（免費、不用金鑰）天氣代碼 → 圖示與文字
 export function weatherInfo(code) {
@@ -167,6 +171,17 @@ export function renderOutfits(root, params) {
         h('img', { src: imgUrl(anchorItem), alt: '', style: { width: '20px', height: '20px', objectFit: 'contain' } }), anchorItem.name, icon('x', 'i-sm')))),
   );
 
+  const optional = OPTIONAL.filter((c) => usable.some((i) => i.category === c));
+  if (optional.length) controls.append(h('div.match-cats', h('span.ctrl-label', '一起搭配'),
+    h('div.chips.wrap', optional.map((c) => h('button.chip.chip-sm', {
+      'aria-pressed': String(!skipCats.has(c)),
+      onclick: () => {
+        skipCats.has(c) ? skipCats.delete(c) : skipCats.add(c);
+        try { localStorage.setItem(SKIP_KEY, JSON.stringify([...skipCats])); } catch { /* 存不了就只記這次 */ }
+        generate(root);
+      },
+    }, icon(skipCats.has(c) ? 'plus' : 'check', 'i-sm'), c)))));
+
   const looks = h('div.looks');
   if (ctl.loading) looks.append(...[0, 1, 2].map(() => h('div.skeleton', { style: { aspectRatio: '4 / 6' } })));
   else if (ctl.results?.length) looks.append(...ctl.results.map((o, k) => lookCard(o, k, root)));
@@ -194,7 +209,7 @@ async function generate(root, shuffle = false) {
     const rain = code != null && ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95);
     const snow = code != null && ((code >= 71 && code <= 77) || code === 85 || code === 86);
     const range = code != null && w.dayLo != null ? [w.dayLo, w.dayHi] : null;
-    const r = await api.suggest({ temp: ctl.temp, occasion: ctl.occasion, anchorId: ctl.anchor, count: 4, seed, rain, snow, range, avoid: (ctl.shown || []).slice(-12) });
+    const r = await api.suggest({ temp: ctl.temp, occasion: ctl.occasion, anchorId: ctl.anchor, count: 4, seed, rain, snow, range, avoid: (ctl.shown || []).slice(-12), skip: [...skipCats] });
     ctl.shown = [...(ctl.shown || []), ...r.outfits.map((o) => o.itemIds)].slice(-24);
     ctl.results = r.outfits;
     ctl.gaps = r.gaps;
@@ -293,8 +308,9 @@ async function vote(o, v, btn, root) {
 }
 
 function savedList(root) {
-  if (!state.outfits.length) return h('div.empty', h('h3', '還沒有收藏'), h('p', '在推薦裡按「收藏」，喜歡的組合會留在這裡。'));
-  return h('div.looks', state.outfits.map((o, k) => {
+  const build = h('div.build-cta', h('button.btn.btn-accent', { onclick: () => openBuilder(root) }, icon('plus', 'i-sm'), '自己搭一套'));
+  if (!state.outfits.length) return h('div', build, h('div.empty', h('h3', '還沒有收藏'), h('p', '在推薦裡按「收藏」，或按「自己搭一套」從衣櫃挑衣服，喜歡的組合會留在這裡。')));
+  return h('div', build, h('div.looks', state.outfits.map((o, k) => {
     const items = o.itemIds.map(itemById).filter(Boolean);
     const art = collage(items, o.occasion || '');
     // 有試穿封面就顯示穿起來的樣子，點一下換成衣服拼貼；分享一律用拼貼（不會不小心把自己的照片傳出去）
@@ -316,6 +332,7 @@ function savedList(root) {
           h('button.btn.btn-ghost.btn-sm', { onclick: async () => {
             try { await api.deleteOutfit(o.id); await loadAll(); renderOutfits(root, new URLSearchParams()); } catch (e) { toast(e.message, { error: true }); }
           } }, icon('trash-2', 'i-sm'), '移除'),
+          h('button.btn.btn-ghost.btn-sm', { onclick: () => openBuilder(root, o) }, icon('pencil', 'i-sm'), '編輯'),
           tryOnAvailable() && h('button.btn.btn-ghost.btn-sm', { onclick: () => openTryOn(o.itemIds, o.name || lookTitle(items)) }, icon('person-standing', 'i-sm'), '試穿'),
           h('button.btn.btn-sm', { onclick: async () => {
             try { await logWearAndAsk({ itemIds: o.itemIds, outfitId: o.id }); } catch (e) { toast(e.message, { error: true }); }
@@ -323,7 +340,7 @@ function savedList(root) {
         ),
       ),
     );
-  }));
+  })));
 }
 
 /** 穿著紀錄：一天一行，最新的在上面；按錯可以刪掉（有復原） */
@@ -423,4 +440,76 @@ function laundryBar() {
     h('button.btn.btn-ghost.btn-icon.btn-sm', { 'aria-label': '不用', onclick: () => { setDue([]); redraw(); } }, icon('x', 'i-sm')),
   );
   return bar;
+}
+
+// ---------- 自己搭一套：從衣櫃挑幾件，存進收藏（也可以先試穿） ----------
+// 上衣可以疊兩件、配件可以好幾樣，其他類別一次一件（點別件就換掉）
+const BUILD_ORDER = ['上衣', '外套', '洋裝連身', '下身', '鞋子', '包包', '配件', '內衣'];
+const BUILD_MAX = { 上衣: 2, 配件: 4 };
+function openBuilder(root, edit = null) {
+  const owned = state.items.filter((i) => !i.wish);
+  const picked = new Set((edit?.itemIds || []).filter((id) => owned.some((i) => i.id === id)));
+  let named = !!edit?.name;
+  sheet((close) => {
+    const preview = h('div.build-preview');
+    const nameIn = h('input.input', { value: edit?.name || '', maxlength: 40, placeholder: '名稱（不填就用品項名）', 'aria-label': '名稱', oninput: () => { named = !!nameIn.value.trim(); } });
+    const countEl = h('span.build-count');
+    const tryBtn = tryOnAvailable() && h('button.btn.btn-ghost', { onclick: () => picked.size && openTryOn([...picked], nameIn.value.trim() || lookTitle(items())) }, icon('person-standing', 'i-sm'), '試穿');
+    const saveBtn = h('button.btn.btn-accent', { onclick: save }, icon('bookmark', 'i-sm'), edit ? '儲存變更' : '存進收藏');
+    const items = () => [...picked].map(itemById).filter(Boolean);
+    const sections = h('div.build-sections');
+    const draw = () => {
+      const list = items();
+      preview.replaceChildren(list.length ? collage(list) : h('div.build-empty', icon('shirt', 'i-lg'), h('span', '從下面挑衣服')));
+      if (!named) nameIn.placeholder = list.length ? lookTitle(list) || t('名稱') : t('名稱（不填就用品項名）');
+      countEl.textContent = t('已選 {n} 件', { n: list.length });
+      saveBtn.disabled = !list.length;
+      if (tryBtn) tryBtn.disabled = !list.length;
+      sections.replaceChildren(...BUILD_ORDER.map((cat) => {
+        const pool = owned.filter((i) => i.category === cat);
+        if (!pool.length) return null;
+        return h('section.build-cat',
+          h('div.build-cat-head', h('span', cat), BUILD_MAX[cat] ? h('small', t('最多 {n} 件', { n: BUILD_MAX[cat] })) : null),
+          h('div.build-row', pool.map((it) => h('button.build-item' + (picked.has(it.id) ? '.on' : ''), {
+            'aria-pressed': String(picked.has(it.id)), title: it.name,
+            onclick: () => toggle(it),
+          }, h('img', { src: imgUrl(it), alt: '', loading: 'lazy' }), h('span', it.name)))));
+      }).filter(Boolean));
+    };
+    const toggle = (it) => {
+      if (picked.has(it.id)) picked.delete(it.id);
+      else {
+        const same = [...picked].map(itemById).filter((x) => x?.category === it.category);
+        const max = BUILD_MAX[it.category] || 1;
+        if (same.length >= max) picked.delete(same[0].id); // 這類已經滿了：換掉最早選的那件
+        picked.add(it.id);
+      }
+      draw();
+    };
+    async function save() {
+      const list = items();
+      if (!list.length) return;
+      saveBtn.disabled = true;
+      try {
+        await api.saveOutfit({ itemIds: list.map((i) => i.id), name: nameIn.value.trim() || lookTitle(list), occasion: edit?.occasion || null, note: edit?.note || '' });
+        if (edit) await api.deleteOutfit(edit.id);
+        await loadAll();
+        close();
+        toast(edit ? '已更新這套' : '已存進收藏');
+        ctl.tab = 'saved';
+        renderOutfits(root, new URLSearchParams());
+      } catch (e) { toast(e.message, { error: true }); saveBtn.disabled = false; }
+    }
+    draw();
+    return h('div.build-sheet',
+      h('div.sheet-head',
+        h('div', h('span.eyebrow', '自己搭'), h('div.look-title', { style: { marginTop: '2px' } }, edit ? '編輯這套' : '搭一套新的')),
+        h('button.btn.btn-icon.sheet-close', { onclick: close, 'aria-label': '關閉' }, icon('x'))),
+      preview,
+      h('div.build-bar', nameIn, countEl),
+      sections,
+      h('div.build-actions', tryBtn, saveBtn),
+      edit?.cover ? h('p.note', '改了衣服之後，原本的試穿封面會拿掉，可以再試穿一次存新的。') : null,
+    );
+  });
 }

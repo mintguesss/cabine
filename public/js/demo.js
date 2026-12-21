@@ -32,7 +32,7 @@ export function resetDemo() {
   db = null;
 }
 
-const EDITABLE = ['name', 'category', 'subcategory', 'colors', 'pattern', 'material', 'styles', 'sleeve', 'warmth', 'formality',
+const EDITABLE = ['name', 'category', 'subcategory', 'colors', 'pattern', 'material', 'styles', 'sleeve', 'tiedSleeves', 'neckline', 'hem', 'fitType', 'length', 'warmth', 'formality',
   'seasons', 'occasions', 'visible', 'notes', 'favorite', 'brand', 'price', 'store', 'link', 'archived', 'laundry', 'wish', 'size', 'sizeChart'];
 
 function recountWears() {
@@ -78,9 +78,9 @@ const routes = [
     return { ok: true };
   }],
   ['POST', /^\/api\/outfits\/suggest$/, (b) => {
-    const { temp = null, occasion = '日常', styles = [], anchorId = null, count = 4, seed = 0, rain = false, snow = false, range = null, avoid = [] } = b;
+    const { temp = null, occasion = '日常', styles = [], anchorId = null, count = 4, seed = 0, rain = false, snow = false, range = null, avoid = [], skip = [] } = b;
     const wish = anchorId && db.items.find((i) => i.id === anchorId && i.wish);
-    const outfits = suggestOutfits(wish ? [...owned(), wish] : owned(), { temp: temp == null ? null : Number(temp), occasion, styles, anchorId, seed: Number(seed) || 0, count: Math.min(8, count), rain: !!rain, snow: !!snow, range, avoid: Array.isArray(avoid) ? avoid.slice(-24) : [], prefs: prefs() });
+    const outfits = suggestOutfits(wish ? [...owned(), wish] : owned(), { temp: temp == null ? null : Number(temp), occasion, styles, anchorId, seed: Number(seed) || 0, count: Math.min(8, count), rain: !!rain, snow: !!snow, range, avoid: Array.isArray(avoid) ? avoid.slice(-24) : [], skip, prefs: prefs() });
     return { outfits, gaps: wardrobeGaps(owned()) };
   }],
   ['GET', /^\/api\/items\/(\w+)\/matches$/, (_b, [itemId]) => {

@@ -271,6 +271,37 @@ await step('試穿結果存成穿搭封面，收藏裡看得到', async () => {
   assert(!fs.existsSync(path.join(data, 'images', o.cover)), '刪除穿搭要一起刪封面');
 });
 
+await step('自己搭一套：挑衣服存進收藏，再編輯', async () => {
+  const before = (await api('/api/outfits')).length;
+  await fresh('#/outfits');
+  await js(`await new Promise((r) => setTimeout(r, 600)); [...document.querySelectorAll('[role=tab]')].find((b) => b.textContent.includes('收藏')).click();`);
+  await waitFor(() => js("return [...document.querySelectorAll('.build-cta button')].length > 0"), 5000, '自己搭一套按鈕');
+  await js("document.querySelector('.build-cta button').click()");
+  await waitFor(() => js("return document.querySelectorAll('.build-item').length > 2"), 5000, '挑衣服的清單');
+  // 上衣挑三件：最多兩件，第三件會換掉最早那件；下身挑一件
+  await js(`const cat = (c) => [...document.querySelectorAll('.build-cat')].find((s) => s.querySelector('.build-cat-head span').textContent === c);
+    for (let k = 0; k < 3; k++) cat('上衣').querySelectorAll('.build-item')[k].click();
+    cat('下身').querySelector('.build-item').click();`);
+  const on = await js("return document.querySelectorAll('.build-item.on').length");
+  assert(on === 3, '上衣最多兩件＋下身一件，應該選了 3 件，實際 ' + on);
+  assert(await js("return document.querySelector('.build-preview .look-canvas .piece') != null"), '上面要即時顯示拼貼');
+  await js(`const i = document.querySelector('.build-bar .input'); i.value = '自己搭測試'; i.dispatchEvent(new Event('input'));
+    [...document.querySelectorAll('.build-actions button')].find((b) => b.textContent.includes('存進收藏')).click();`);
+  await waitFor(async () => (await api('/api/outfits')).some((o) => o.name === '自己搭測試'), 5000, '存進收藏');
+  const o = (await api('/api/outfits')).find((x) => x.name === '自己搭測試');
+  assert(o.itemIds.length === 3, '存了 ' + o.itemIds.length + ' 件');
+  // 編輯：拿掉下身，存檔後取代原本那套
+  // 等畫面換成新清單（伺服器存好時畫面可能還是舊的），按的是這套自己的編輯
+  await waitFor(() => js("return [...document.querySelectorAll('.look')].find((l) => l.querySelector('.look-title')?.textContent === '自己搭測試')?.querySelector('.look-actions') != null"), 5000, '收藏裡出現新的那套');
+  await js("[...[...document.querySelectorAll('.look')].find((l) => l.querySelector('.look-title')?.textContent === '自己搭測試').querySelectorAll('.look-actions button')].find((b) => b.textContent.includes('編輯')).click()");
+  await waitFor(() => js("return document.querySelectorAll('.build-item.on').length === 3"), 5000, '編輯時帶入原本的衣服');
+  await js(`[...document.querySelectorAll('.build-cat')].find((s) => s.querySelector('.build-cat-head span').textContent === '下身').querySelector('.build-item.on').click();
+    [...document.querySelectorAll('.build-actions button')].find((b) => b.textContent.includes('儲存變更')).click();`);
+  await waitFor(async () => { const l = await api('/api/outfits'); return l.length === before + 1 && l.some((x) => x.name === '自己搭測試' && x.itemIds.length === 2); }, 5000, '編輯後取代原本那套');
+  const edited = (await api('/api/outfits')).find((x) => x.name === '自己搭測試');
+  await api('/api/outfits/' + edited.id, 'DELETE');
+});
+
 await step('尺寸：填身材數據和尺寸表，衣物頁建議尺寸', async () => {
   const r = await api('/api/settings', 'PATCH', { body: { height: 172, chest: 94, waist: 80, fit: 'regular', junk: 5 } });
   assert(r.body?.chest === 94 && !('junk' in r.body), '身材數據要存、不認得的欄位丟掉');
@@ -331,6 +362,36 @@ await step('iPhone 捷徑：收件匣的照片在新增頁取出', async () => {
   errors.length = 0; // 沒有辨識引擎時新增頁會報錯，這裡只測收件匣
 });
 
+await step('衣櫃長按多選：批次封存、刪除要先確認', async () => {
+  await fresh('#/closet');
+  await waitFor(() => $count('article.card'), 10000, '衣物卡片');
+  // 長按第一件（按住 0.6 秒）：進入多選；放開後的點擊不算
+  await js(`const c = document.querySelectorAll('article.card')[0];
+    c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
+    await new Promise((r) => setTimeout(r, 600));
+    c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    c.click();`);
+  await waitFor(() => $count('.sel-bar'), 3000, '多選操作列');
+  assert(!(await js(`return !!document.querySelector('.sheet')`)), '長按後打開了衣物頁');
+  await js(`document.querySelectorAll('article.card')[1].click()`);
+  const label = await js(`return document.querySelector('.sel-count').textContent`);
+  assert(label.includes('2'), `選取數量是「${label}」`);
+  assert(await js(`return getComputedStyle(document.querySelector('.tabbar')).visibility === 'hidden'`), '多選時底部分頁列沒有收起來');
+  const picked = await js(`return [...document.querySelectorAll('article.card.selected')].length`);
+  assert(picked === 2, `勾起來的卡片 ${picked} 張`);
+  // 刪除：先跳確認，按取消什麼都不刪
+  await js(`[...document.querySelectorAll('.sel-bar button')].find((b) => b.textContent.includes('刪除')).click()`);
+  await waitFor(() => js(`return document.body.innerText.includes('刪除這 2 件衣物？')`), 3000, '刪除確認');
+  await js(`[...document.querySelectorAll('.sheet button')].find((b) => b.textContent.trim() === '取消').click()`);
+  await sleep(400);
+  assert((await api('/api/items')).length === items.length, '按取消還是刪掉了');
+  // 封存兩件
+  await js(`[...document.querySelectorAll('.sel-bar button')].find((b) => b.textContent.includes('封存')).click()`);
+  await waitFor(async () => (await api('/api/items')).filter((i) => i.archived).length === 2, 5000, '兩件都封存');
+  await waitFor(() => js(`return !document.querySelector('.sel-bar')`), 3000, '封存後離開多選');
+  for (const it of (await api('/api/items')).filter((i) => i.archived)) await api(`/api/items/${it.id}`, 'PATCH', { archived: false });
+});
+
 await step('家人共用：切換後是另一個人的衣櫃', async () => {
   const p = await api('/api/profiles', 'POST', { name: '測試' });
   await js(`localStorage.setItem('cabine-profile', ${JSON.stringify(p.id)})`);
@@ -377,6 +438,30 @@ await step('試用版：示範照片的辨識重播、存進衣櫃、收藏穿�
   await waitFor(() => $count('.look-cover img'), 8000, '收藏穿搭的試穿封面');
   await js("[...document.querySelector('.look').querySelectorAll('button')].find((b) => /試穿|Try on/.test(b.textContent)).click()");
   await waitFor(() => js("const i = document.querySelector('.sheet img.tryon-result'); return !!(i && i.complete && i.naturalWidth)"), 10000, '試穿結果');
+  // iPhone 主畫面 App 點下載連結會整個卡在圖片上回不去：存檔必須是按鈕，不能是 a[download]
+  assert(await js("return !document.querySelector('.sheet a[download]') && [...document.querySelectorAll('.sheet button')].some((b) => /存檔|Save/.test(b.textContent))"), '試穿存檔要用按鈕（走分享選單）');
+});
+
+await step('照片裡穿在一起的幾件：存完建議存成一套', async () => {
+  // 示範照片是平拍的；這裡把重播的辨識結果改成「穿在一起」（人台上的上衣＋裙子）
+  await go(`http://localhost:${DEMO_PORT}/#/closet`);
+  await js(`const f = window.fetch; window.fetch = async (u, ...a) => {
+    const r = await f(u, ...a);
+    if (!String(u).includes('scans.json')) return r;
+    const j = await r.json();
+    for (const sc of j) for (const e of sc.events) if (e.type === 'detected') e.worn = true;
+    return new Response(JSON.stringify(j), { headers: { 'content-type': 'application/json' } });
+  }; location.hash = '#/add'; return 1`);
+  await waitFor(() => $count('.demo-scan'), 10000, '示範照片');
+  const before = await js("return (JSON.parse(localStorage.getItem('cabine-demo-v1')).outfits || []).length");
+  await js("document.querySelector('.demo-scan').click()");
+  await waitFor(() => js("return !document.querySelector('.scan') && document.querySelectorAll('.result img').length > 0"), 15000, '辨識結果');
+  await js("document.querySelector('.add-save .btn-accent').click()");
+  await waitFor(() => js("return document.querySelector('.sheet')?.textContent.match(/存成一套穿搭|Save as an outfit/)"), 8000, '存成一套的建議');
+  await js("[...document.querySelectorAll('.sheet button')].find((b) => /^(存成一套|Save outfit)$/.test(b.textContent)).click()");
+  await waitFor(() => js(`return (JSON.parse(localStorage.getItem('cabine-demo-v1')).outfits || []).length > ${before}`), 8000, '存成一套穿搭');
+  const o = await js("const d = JSON.parse(localStorage.getItem('cabine-demo-v1')); return d.outfits.find((x) => /照片裡的這套|Look from the photo/.test(x.name))");
+  assert(o && o.itemIds.length >= 2, '套裝內容不對 ' + JSON.stringify(o));
 });
 
 // ---------- 收尾 ----------

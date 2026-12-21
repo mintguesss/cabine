@@ -62,7 +62,7 @@ const lib = path.join(out, 'js', 'demo-lib');
 fs.mkdirSync(lib, { recursive: true });
 fs.copyFileSync(path.join(root, 'lib', 'outfits.js'), path.join(lib, 'outfits.js'));
 const colors = await import('../lib/colors.js');
-const srgb = fs.readFileSync(path.join(root, 'lib', 'colors.js'), 'utf8').match(/function srgbToLinear[\s\S]*?\n}\n/)[0];
+const srgb = fs.readFileSync(path.join(root, 'lib', 'colors.js'), 'utf8').match(/function srgbToLinear[\s\S]*?\r?\n}\r?\n/)[0];
 fs.writeFileSync(path.join(lib, 'colors.js'), [
   '// 由 scripts/build-demo.mjs 從 lib/colors.js 產生',
   `export const PALETTE = ${JSON.stringify(colors.PALETTE)};`,

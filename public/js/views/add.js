@@ -1,9 +1,10 @@
 // 新增衣物：拍照／相簿／商品連結 → 即時顯示辨識進度 → 確認、修改 → 加入衣櫃。
-import { h, icon, sheet, toast, tempUrl, imgUrl } from '../ui.js';
+import { h, icon, sheet, toast, tempUrl, imgUrl, confirmSheet } from '../ui.js';
+import { outfitsFrom } from '../photo-sets.js';
 import { similarItems } from '../insights.js';
 import { t as tr } from '../i18n.js';
 import { api, analyze, fileToDataUrl, DEMO, takeInbox } from '../api.js';
-import { state, upsertItem } from '../state.js';
+import { state, upsertItem, loadAll } from '../state.js';
 import { attrEditor, attrTags } from '../editor.js';
 
 let queue = [];       // 還沒處理的照片（多選時）
@@ -147,7 +148,7 @@ function onEvent(ev, root) {
     case 'product': s.product = ev.product; break;
     case 'cost': s.cost = ev; break;
     case 'detected':
-      s.imageId = ev.imageId; s.boxes = ev.boxes; s.pending = ev.boxes.length;
+      s.imageId = ev.imageId; s.boxes = ev.boxes; s.pending = ev.boxes.length; s.worn = !!ev.worn;
       if (!ev.boxes.length) s.stage = '找不到衣物，可以手動框選';
       break;
     case 'item':
@@ -316,18 +317,44 @@ function withProduct(attrs, p) {
   return attrs;
 }
 
+/** 照片裡本來就穿在一起的（人台上的上衣＋裙子）：存完問要不要存成穿搭（一人一套，見 photo-sets.js） */
+async function suggestSet(saved) {
+  const sets = outfitsFrom(saved);
+  if (!sets.length) return;
+  const names = (items) => items.map((i) => i.name).join('＋');
+  const yes = await confirmSheet(sets.length === 1 ? {
+    title: tr('存成一套穿搭？'),
+    body: tr('照片裡這幾件是穿在一起的：{0}。要存進「穿搭 → 收藏」嗎？', { 0: names(sets[0]) }),
+    ok: tr('存成一套'),
+  } : {
+    title: tr('存成 {n} 套穿搭？', { n: sets.length }),
+    body: tr('照片裡有 {n} 套是穿在一起的：{0}。要存進「穿搭 → 收藏」嗎？', { n: sets.length, 0: sets.map((s, k) => `${k + 1}. ${names(s)}`).join('；') }),
+    ok: tr('全部存起來'),
+  });
+  if (!yes) return;
+  try {
+    for (const [k, items] of sets.entries()) {
+      await api.saveOutfit({ itemIds: items.map((i) => i.id), name: sets.length === 1 ? tr('照片裡的這套') : tr('照片裡的第 {n} 套', { n: k + 1 }) });
+    }
+    await loadAll();
+    toast(tr('已收藏'));
+  } catch (e) { toast(e.message, { error: true }); }
+}
+
 async function saveAll(root) {
   const s = session;
-  const chosen = s.results.filter((r) => r?.tempId && r.selected);
+  const chosen = s.results.map((r, k) => ({ r, figure: s.boxes[k]?.figure })).filter(({ r }) => r?.tempId && r.selected);
   let ok = 0;
-  for (const r of chosen) {
+  const savedItems = [];
+  for (const { r, figure } of chosen) {
     try {
       const { subcategoryOptions, confidence, ...attrs } = r.attrs;
       const saved = await api.saveItem(r.tempId, { ...attrs, ...(toWish ? { wish: true } : {}) }, s.product);
-      upsertItem(saved); ok++;
+      upsertItem(saved); ok++; savedItems.push({ item: saved, figure });
     } catch (e) { toast(e.message, { error: true }); }
   }
   if (ok) toast(toWish ? tr('已加到想買清單（{n} 件）', { n: ok }) : `已加入 ${ok} 件到衣櫃`);
+  if (!toWish && s.worn) await suggestSet(savedItems);
   session = null;
   if (queue.length) nextPhoto(root);
   else { location.hash = toWish ? '#/closet?wish=1' : '#/closet'; toWish = false; }

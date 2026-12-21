@@ -136,8 +136,9 @@ export function fold(key, title, summary, ...body) {
   const update = () => { sum.textContent = typeof summary === 'function' ? summary() : (summary || ''); };
   update();
   const el = h('details.fold', {
-    open: openFolds.has(key),
+    open: key != null && openFolds.has(key),
     ontoggle: () => {
+      if (key == null) return; // 不記住開關（例如衣物頁：每次打開都收著）
       if (el.open) openFolds.add(key); else openFolds.delete(key);
       try { localStorage.setItem(FOLD_KEY, JSON.stringify([...openFolds])); } catch { /* 存不了就算了 */ }
     },

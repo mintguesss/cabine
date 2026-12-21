@@ -102,6 +102,10 @@ def want_offload() -> bool:
 # 種類 → 提示裡的描述與擺法（Node 依類別和品項挑一個 key，見 lib/flatten.js 的 kindOf）
 CATEGORY_PROMPT = {
     "top": "top, laid flat with sleeves spread symmetrically to the sides",
+    # 無袖（或袖子綁在前面）：照原本的輪廓，不要補袖子；垂在前面的綁帶、布片留在原位
+    # 袖子綁在前面的長袖上衣（人台展示常這樣擺）：把袖子解開、往兩邊攤，前面不再垂著兩條
+    "top_tied_sleeves": "top, laid flat, front view. In the photo its two long sleeves are wrapped around the body and tied together across the front, hanging down over it; show the sleeves untied instead, attached at the shoulders and spread symmetrically out to the left and right, each ending in the same lace-up ribbon cuff, so nothing hangs down the front of the body. The neckline band, shoulder straps and the ribbons on the chest stay the same",
+    "top_sleeveless":"top, laid flat, front view, with exactly the silhouette shown and no sleeves added. Every shoulder strap, ribbon, bow, lace-up tie and hanging front panel stays exactly where it is, same color and shape",
     "outer": "jacket, laid flat, front view, sleeves spread symmetrically to the sides",
     "dress": "dress, laid flat and straight, full length visible",
     "bottom": "bottoms, laid flat and straight, waistband at the top",
@@ -138,6 +142,18 @@ PROMPT = (
     "Remove any price tags, hang tags, stickers and paper labels attached to it. "
     "No person, no hanger, no mannequin, no other objects."
 )
+# 鞋子、包包這類「物件」：衣服用的那套（熨平、平放、沒有皺摺）會把鞋子畫成扁扁的普通款，
+# 素色那句「不要文字」還會把鞋上的 logo 拿掉。改講要照原樣保留外型和每個細節
+GOODS = {"shoes", "bag", "hat", "belt", "eyewear", "jewelry", "accessory"}
+PROMPT_GOODS = (
+    "Turn this into a clean e-commerce product photo of the same {noun}, {layout}. "
+    "Make it look clean and new, but keep exactly the same design: the same shape, proportions and thickness, "
+    "the same panels, seams, stitching, materials, colors, color accents, logos, lettering, hardware and all small details, "
+    "each in the same place and size. Show the complete item even where the photo cuts it off, matching the visible parts. "
+    "Perfectly centered on a plain light gray background with soft even studio lighting and a subtle shadow. "
+    "Remove any price tags, hang tags, stickers and paper labels attached to it. "
+    "No person, no other objects."
+)
 # 素色衣物：模型偶爾會自己加上印花，明講不要
 # （試過「有小 logo 就保留」的寫法：提到 logo 反而讓模型在素色衣服上自己畫一個，所以不提）
 PLAIN = "It is a plain solid-color piece: keep it plain, with no added print, pattern, graphic or lettering. "
@@ -159,6 +175,8 @@ def prompt_for(category: str, noun: str = "", plain: bool = False, texture: str 
     """類別決定擺法；顏色＋品項名（white thermal top、blazer…）讓模型不會畫錯種類、把白色畫成米白。"""
     default_noun, layout = CATEGORY_PROMPT.get(category, DEFAULT_WHAT).split(", ", 1)
     noun = re.sub(r"[^a-z0-9 \-]", "", noun.lower()).strip()[:80] or default_noun
+    if category in GOODS:
+        return PROMPT_GOODS.format(noun=noun, layout=layout)
     texture = re.sub(r"[^a-z ]", "", texture.lower()).strip()[:30]
     extra = (PLAIN if plain else "") + (TEXTURE.format(texture=texture) if texture else "")
     return PROMPT.format(noun=noun, layout=layout, plain=extra)
@@ -248,14 +266,32 @@ TRYON_PROMPT = (
     "Replace only the clothing, reproducing each garment's colors, fabric, print, text, logo and details exactly, "
     "with a natural fit and realistic folds. Photorealistic photo."
 )
+LOWER = {"bottom", "pants", "shorts", "skirt", "dress", "pajamas"}
+UPPER = {"top", "top_sleeveless", "top_tied_sleeves", "thermal", "outer", "open_shirt"}
+TRYON_TOP_ONLY_PROMPT = (
+    "The same person from image 1, now wearing {items}. "
+    "Only the upper-body clothing is replaced: no part of the original top remains visible. "
+    "The skirt or pants, socks and shoes the person wears in image 1 stay exactly the same, "
+    "with the same color, fabric and length, and the new top is worn together with them. "
+    "Keep the exact face, hair, skin tone, body shape, pose, expression and background of image 1. "
+    "Reproduce each garment's colors, fabric, print, text, logo and details exactly, "
+    "with a natural fit and realistic folds. Photorealistic photo."
+)
 # 第二次：已經換好衣服的人，再加上外套（襯衫＋外套一次畫常常融成一件）
 TRYON_ADD_PROMPT = (
     "The same person from image 1, now also wearing {items}, put on over the clothes they already wear. "
     "{keep}"
     "The jacket is a separate garment hanging open on top, with its own collar and sleeves; "
     "it does not replace or merge with anything underneath. "
+    "{sleeves}"
+    "Everything else the person wears in image 1, including the pants or skirt, socks and shoes, stays exactly the same. "
     "Keep the exact face, hair, skin tone, body shape, pose, expression and background of image 1. "
     "Photorealistic photo."
+)
+# 有外套時：外套袖子常被畫成半透明、透出裡面那件的顏色
+TRYON_SLEEVES = (
+    "Both jacket sleeves are made entirely of the jacket's own fabric and color from shoulder to cuff "
+    "and fully cover the arms; no color of the clothes underneath shows on the sleeves. "
 )
 # 第二次要留著的衣服（第一次穿上的）：點名才不會被外套取代
 TRYON_KEEP = (
@@ -265,6 +301,27 @@ TRYON_KEEP = (
 TRYON_AREA = int(os.environ.get("TRYON_AREA", str(1024 * 1024)))  # 輸出像素數（越大越清楚也越慢）
 GARMENT_SIDE = 640  # 衣服參考圖縮到這個大小就夠，省時間和顯示記憶體
 _te = None
+_te_last = 0.0  # 上次用文字編碼器的時間
+_te_busy = 0    # 正在用的請求數
+# 閒置這麼久（秒）就把文字編碼器（約 8GB）從記憶體放掉：算過的提示都存檔了，
+# 之後遇到新組合再從硬碟讀（約 6 秒）。0＝一直留著
+TE_IDLE = int(os.environ.get("FLATTEN_TE_IDLE", "600"))
+
+
+def _te_idle_watch():
+    global _te, _te_offloaded
+    while True:
+        time.sleep(60)
+        with _te_lock:
+            if _te is None or _te_busy or not TE_IDLE or time.time() - _te_last < TE_IDLE:
+                continue
+            _te = None
+            _te_offloaded = False
+        import gc
+
+        gc.collect()
+        empty_cache()
+        log("文字編碼器閒置，先從記憶體放掉")
 
 
 def get_text_encoder():
@@ -275,7 +332,7 @@ def get_text_encoder():
 
 
 def _load_te():
-    global _te
+    global _te, _te_last
     if _te is None:
         from transformers import AutoTokenizer, Qwen3ForCausalLM
 
@@ -284,8 +341,22 @@ def _load_te():
         # MPS 不支援 bf16 時文字編碼器也跟著用 DTYPE（CPU 上維持 bf16：fp32 要 16GB 記憶體）
         te = Qwen3ForCausalLM.from_pretrained(os.path.join(MODEL_DIR, "text_encoder"), dtype=DTYPE if DEVICE == "mps" else torch.bfloat16).eval()
         _te = (te, tok)
+        _te_last = time.time()
         log(f"文字編碼器載入 {time.time() - t:.1f}s")
     return _te
+
+
+_te_offloaded = False
+
+
+def offload_te(te):
+    """文字編碼器掛上 accelerate 的逐層搬移（只做一次）"""
+    global _te_offloaded
+    if not _te_offloaded:
+        from accelerate import cpu_offload
+
+        cpu_offload(te, execution_device=torch.device("cuda"))
+        _te_offloaded = True
 
 
 def encode_cached(prompt: str):
@@ -294,18 +365,35 @@ def encode_cached(prompt: str):
         return torch.load(path)
     from diffusers import Flux2KleinPipeline
 
-    te, tok = get_text_encoder()
-    # 顯示卡夠空就用顯示卡算（快），不然用 CPU（慢一點但不會把辨識模型擠出去）
-    if DEVICE == "cuda":
-        dev = "cuda" if torch.cuda.mem_get_info()[0] > 9e9 else "cpu"
+    global _te_busy, _te_last
+    with _te_lock:
+        te, tok = _load_te()
+        _te_busy += 1
+        _te_last = time.time()
+    try:
+        return _encode(prompt, path, te, tok)
+    finally:
+        with _te_lock:
+            _te_busy -= 1
+            _te_last = time.time()
+
+
+def _encode(prompt, path, te, tok):
+    from diffusers import Flux2KleinPipeline
+
+    # NVIDIA 顯示卡：權重留在 CPU，一層一層搬上顯示卡算（約 1.5 秒、只佔 1GB 顯示卡記憶體）。
+    #   整個 8GB 搬上去會和用 DirectML 的辨識模型搶記憶體而當掉；整個用 CPU 算要 200 秒
+    dev = os.environ.get("FLATTEN_TE_DEVICE") or DEVICE
+    if dev == "cuda":
+        offload_te(te)
     else:
-        dev = DEVICE
-    te.to(dev)
+        te.to(dev)
     try:
         with torch.no_grad():
-            emb = Flux2KleinPipeline._get_qwen3_prompt_embeds(text_encoder=te, tokenizer=tok, prompt=prompt, device=dev)
+            emb = Flux2KleinPipeline._get_qwen3_prompt_embeds(text_encoder=te, tokenizer=tok, prompt=prompt, device=torch.device(dev))
     finally:
-        te.to("cpu")
+        if dev != "cuda":
+            te.to("cpu")
         empty_cache()
     emb = emb.to("cpu")
     os.makedirs(CACHE_DIR, exist_ok=True)
@@ -326,7 +414,7 @@ def tryon_prompt(garments: list, mode: str = "replace", keep: list = None) -> st
 
     def word(g):
         k = str(g.get("kind", ""))
-        desc = re.sub(r"[^a-z0-9 -]", "", str(g.get("desc", "")).lower()).strip()[:80]
+        desc = re.sub(r"[^a-z0-9 ,-]", "", str(g.get("desc", "")).lower()).strip()[:220]
         # 有外套時，裡面那件明講是穿在外套底下（不然模型常留著原本的上衣當內搭）
         under = k in ("top", "thermal") and "outer" in kinds
         if desc:
@@ -338,7 +426,10 @@ def tryon_prompt(garments: list, mode: str = "replace", keep: list = None) -> st
     parts = [f"the {word(g)} from image {i + 2}" for i, g in enumerate(gs) if g.get("kind") != "keep"]
     items = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
     if mode != "add":
-        return TRYON_PROMPT.format(items=items)
+        # 只換上半身（沒有下身、洋裝）：原本的裙子、褲子要留著，不然模型會整套脫掉，只剩上衣（看起來像連身衣）
+        base = TRYON_TOP_ONLY_PROMPT if not any(k in LOWER for k in kinds) and any(k in UPPER for k in kinds) else TRYON_PROMPT
+        out = base.format(items=items)
+        return out.replace("Keep the exact face", TRYON_SLEEVES + "Keep the exact face", 1) if "outer" in kinds else out
     if kept_refs:
         kept = [clean_desc(g.get("desc")) or "top" for _, g in kept_refs]
         names = [f"the {clean_desc(g.get('desc')) or 'top'} from image {i + 2}" for i, g in kept_refs]
@@ -349,7 +440,7 @@ def tryon_prompt(garments: list, mode: str = "replace", keep: list = None) -> st
     if kept:
         joined = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
         keep_txt = TRYON_KEEP.format(kept=joined, first=re.sub(r" worn open$", "", kept[0]))
-    return TRYON_ADD_PROMPT.format(items=items, keep=keep_txt)
+    return TRYON_ADD_PROMPT.format(items=items, keep=keep_txt, sleeves=TRYON_SLEEVES)
 
 
 def warm():
@@ -494,4 +585,5 @@ if __name__ == "__main__":
     if "--preload" in sys.argv:
         get_pipe()
     log(f"listening on 127.0.0.1:{PORT}")
+    threading.Thread(target=_te_idle_watch, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

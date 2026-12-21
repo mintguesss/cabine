@@ -55,3 +55,34 @@ test('全身照建議範圍：只框最大的那個人，框成 3:4、不超出�
   assert.ok(Math.abs((f.w * w) / (f.h * h) - 0.75) < 0.01, '要是 3:4');
   assert.ok(f.y * h <= 100 && (f.y + f.h) * h >= 270, '頭到腳都要在框裡');
 });
+
+test('商品圖提示：領型、偏黃的米白、自訂品項名、鞋包品牌', () => {
+  // 一字領要講出來，不然會畫成圓領
+  assert.equal(describeForTryOn(item('a', '上衣', '毛衣', '米白', { neckline: '一字領' })), 'off-white off-shoulder knit sweater');
+  // 量到偏黃的米白（奶油色）說 cream；一般的米白維持 off-white
+  assert.match(describeForTryOn(item('b', '上衣', '毛衣', '米白', { colors: [{ name: '米白', measuredHex: '#e9d9c2' }] })), /^cream /);
+  assert.match(describeForTryOn(item('c', '上衣', 'T恤', '米白', { colors: [{ name: '米白', measuredHex: '#a6a496' }] })), /^off-white /);
+  // 自己取的品項名，找名字裡的已知品項；英文字當品牌（只限鞋子、包包）
+  assert.equal(describeForTryOn(item('d', '鞋子', 'fila老爹鞋', '白')), 'white FILA chunky dad sneakers');
+  assert.equal(describeForTryOn(item('e', '上衣', 'uniqlo毛衣', '黑')), 'black knit sweater');
+});
+
+test('無袖上衣（袖子綁在前面的）商品圖不照一般上衣把袖子攤開', async () => {
+  const { flatKind } = await import('../lib/flatten.js');
+  assert.equal(flatKind('上衣', '馬甲上衣', '無袖'), 'top_sleeveless');
+  assert.equal(flatKind('上衣', 'T恤', '短袖'), 'top');
+  assert.equal(flatKind('下身', '羅莉塔裙', '無袖'), 'skirt');
+  assert.equal(flatKind('上衣', '針織上衣', '長袖', true), 'top_sleeveless'); // 長袖但綁在前面
+});
+
+test('袖子綁在前面的針織上衣：商品圖說成 knit top，不說 sweater（會被畫成針織背心）', () => {
+  const it = { category: '上衣', subcategory: '毛衣', material: '針織', pattern: '素色', colors: [{ name: '黑' }] };
+  assert.match(describeForTryOn(it), /sweater/);
+  assert.equal(describeForTryOn({ ...it, tiedSleeves: true }), 'black knit top');
+});
+
+test('袖子綁在前面的上衣試穿：講明袖子穿在手臂上', () => {
+  const it = { category: '上衣', subcategory: '毛衣', material: '針織', pattern: '素色', colors: [{ name: '黑' }], images: { flat: 'x.webp' } };
+  assert.equal(tryOnGarments([it])[0].desc, 'black knit sweater');
+  assert.equal(tryOnGarments([{ ...it, tiedSleeves: true }])[0].desc, 'black knit top with long knit sleeves worn on both arms, the ribbon lace-up details running down each sleeve');
+});

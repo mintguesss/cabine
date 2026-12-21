@@ -3,6 +3,7 @@ import { h, icon, sheet, toast, confirmSheet } from './ui.js';
 import { api, fileToDataUrl, DEMO } from './api.js';
 import { state, loadAll } from './state.js';
 import { t } from './i18n.js';
+import { saveImage, preloadImage } from './share.js';
 
 const photoOf = () => state.status?.tryon?.photo || null;
 export const tryOnAvailable = () => !!state.status?.tryon?.available;
@@ -290,6 +291,7 @@ export function openTryOn(itemIds, title = '') {
         if (my !== runId) return; // 等的時候換了照片：這張結果不顯示
         clearInterval(timer);
         const img = h('img.tryon-result', { src: r.url, alt: '試穿結果' });
+        preloadImage(r.url, 'cabine-tryon.jpg');
         const compare = h('img.tryon-before', { src: r.photo || current(), alt: '原照片' });
         stage.replaceChildren(h('div.tryon-frame', img, compare,
           h('button.chip.chip-sm.tryon-toggle', {
@@ -298,7 +300,7 @@ export function openTryOn(itemIds, title = '') {
           }, '按住看原照')));
         actions.replaceChildren(...[
           h('button.btn.btn-ghost.btn-sm', { onclick: () => { seed++; run(); } }, icon('refresh-cw', 'i-sm'), '換一張'),
-          h('a.btn.btn-ghost.btn-sm', { href: r.url, download: 'tryon.jpg' }, icon('download', 'i-sm'), '存檔'),
+          h('button.btn.btn-ghost.btn-sm', { onclick: () => saveImage(r.url, 'cabine-tryon.jpg') }, icon('download', 'i-sm'), '存檔'),
           h('button.btn.btn-ghost.btn-sm', { onclick: async (e) => {
             const btn = e.currentTarget; btn.disabled = true;
             try { await api.saveCover(itemIds, r.url, title); await loadAll(); toast('已存成穿搭封面：在「穿搭 → 收藏」看得到'); }
