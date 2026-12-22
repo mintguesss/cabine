@@ -206,6 +206,7 @@ To fit in 12 GB, the 8 GB text encoder is loaded only for new prompts and the tr
 | `FLATTEN_FP8` | on | `off` for bf16 weights (16 GB+ cards) |
 | `FLATTEN_OFFLOAD` | `auto` | Keeps FLUX on the GPU with 16 GB+, offloads to the CPU below that |
 | `FLATTEN_DEVICE` / `FLATTEN_DTYPE` | `auto` | See *Other GPUs* |
+| `LOCALDECK_URL` | `http://127.0.0.1:8800` | Asks [LocalDeck](https://github.com/mintguesss/localdeck) for GPU memory before drawing, if it is running; `off` never asks |
 | `PUBLIC_URL` | — | HTTPS address shown to phones on plain http (found from `tailscale serve` automatically) |
 | `VAPID_SUBJECT` | `mailto:cabine@users.noreply.github.com` | Contact sent to browser push services |
 

@@ -256,7 +256,7 @@ let queue = Promise.resolve();
 const serial = (fn) => {
   const p = queue.then(fn, fn);
   queue = p.catch(() => {});
-  if (LOCAL_ENABLED) { clearTimeout(idleTimer); idleTimer = setTimeout(() => { queue = queue.then(freeGpu); }, GPU_IDLE_MS); idleTimer.unref(); }
+  if (LOCAL_ENABLED) { clearTimeout(idleTimer); idleTimer = setTimeout(() => { queue = queue.then(() => freeGpu()); }, GPU_IDLE_MS); idleTimer.unref(); }
   return p;
 };
 // 辨識模型用過就一直佔著約 3.4GB 顯示記憶體：試穿前、和閒置 5 分鐘後放掉。下次辨識會自動重新載入（多不到 1 秒）
@@ -264,10 +264,10 @@ const GPU_IDLE_MS = 5 * 60e3;
 let idleTimer = null;
 /** 排隊做辨識、去背：會用到約 10GB 記憶體，先確定夠 */
 const recognize = (fn) => serial(async () => { await flatten.makeRoom(16); return fn(); });
-async function freeGpu() {
+async function freeGpu(all = false) {
   if (!LOCAL_ENABLED) return;
   try {
-    const done = await (await import('./lib/local/models.js')).releaseGpuModels();
+    const done = await (await import('./lib/local/models.js')).releaseGpuModels({ all });
     if (done.length) console.log(`先放掉辨識模型，讓出顯示記憶體（${done.join('、')}）`);
   } catch (e) { console.warn('釋放辨識模型失敗：', e.message); }
 }
@@ -275,6 +275,7 @@ async function freeGpu() {
 // AI 整理（重畫成商品圖）和辨識共用顯示卡與排隊；結果用本機 BiRefNet 去背
 flatten.configure({
   serial,
+  freeGpu,
   removeBg: LOCAL_ENABLED ? async (buf) => {
     const { getBgRemover, toRawImage } = await import('./lib/local/models.js');
     const out = await (await getBgRemover())(await toRawImage(buf));
@@ -471,7 +472,7 @@ app.post('/api/feedback/parse', async (req, res) => {
   const items = (Array.isArray(req.body?.itemIds) ? req.body.itemIds : []).slice(0, 6).map(String).map(store.getItem).filter(Boolean);
   if (!items.length || !String(req.body?.text || '').trim()) return res.status(400).json({ error: '請說說哪裡不對' });
   const ask = flatten.flattenAvailable()
-    ? (sys, text) => flatten.withTryOnPriority(() => serial(async () => { await freeGpu(); return flatten.ask(sys, text); }))
+    ? (sys, text) => flatten.withTryOnPriority(() => serial(async () => { await freeGpu(true); return flatten.ask(sys, text); }))
     : null;
   res.json(await feedback.interpret(req.body.text, items, ask));
 });

@@ -398,6 +398,7 @@ export default {
   '用當初上傳的完整照片重新去背、辨識，再重新整理商品圖。上次哪裡判斷錯，選一下這件其實是什麼會更準。': 'Re-cut and re-scan from the full original photo, then redraw the product shot. If it was recognised wrongly, telling it what this really is gives better results.',
   '這件只存了裁切過的小圖，重新辨識的效果比重新上傳差；判斷錯得很離譜時，刪掉重新上傳最準。': 'Only a small cropped photo was kept for this item, so re-scanning is less accurate than uploading again. If it is badly wrong, delete it and upload it again.',
   '你改過的種類、顏色等屬性會被新的結果取代。': 'Category, colours and other attributes you edited will be replaced by the new result.',
+  '顯示卡正被其他工作使用（例如上課轉錄），晚點再試': 'The GPU is busy with other work. Try again later.',
   '哪裡不對？': "What's wrong?", 拆成兩件: 'Split into two pieces', '多畫 3 張讓我挑': 'Draw 3 more to pick from', 袖子是綁在前面的: 'Sleeves are tied in front', 袖子不是綁在前面的: 'Sleeves are not tied in front', 放在外面: 'Untucked',
   '平口＋肩帶': 'Straight + straps', 圓領: 'Round neck', 領口: 'Neckline', 袖子: 'Sleeves', 綁在前面: 'Tied in front', 寬一點: 'Wider', 合身一點: 'Slimmer', 種類: 'Type', 這是兩件: 'These are two pieces', 這是一件洋裝: 'It is one dress',
   就照這樣重跑: 'Redo it like this', 圖畫壞: 'Bad image', '多了圖案、透色、變形：畫 3 張讓我挑': 'Extra prints, bleed or warping: draw 3 to pick from', 會這樣改: 'Will change', 不要改這個: 'Do not change this', '例如：衣服應該蓋住裙子': 'e.g. the top should cover the skirt', '例如：這是長袖，袖子只是綁在前面': 'e.g. it has long sleeves, just tied in front',
