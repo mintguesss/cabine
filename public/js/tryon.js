@@ -1,7 +1,8 @@
 // 虛擬試穿：用自己的全身照試穿一套搭配（伺服器上的 FLUX.2 klein 生成，照片不外傳）。
 import { h, icon, sheet, toast, confirmSheet } from './ui.js';
 import { api, fileToDataUrl, DEMO } from './api.js';
-import { state, loadAll } from './state.js';
+import { state, loadAll, upsertItem } from './state.js';
+import { askWhatsWrong, pickOne } from './fix.js';
 import { t } from './i18n.js';
 import { saveImage, preloadImage } from './share.js';
 
@@ -276,6 +277,28 @@ export function openTryOn(itemIds, title = '') {
       actions.replaceChildren();
     };
 
+    // 哪裡不對：衣服的問題改衣服（記住）、重畫商品圖後再試穿；只是畫壞就多畫幾張挑
+    const fix = async () => {
+      const items = itemIds.map((id) => state.items.find((i) => i.id === id)).filter((i) => i && i.category !== '內衣');
+      const r = await askWhatsWrong(items, 'tryon');
+      if (!r || !stage.isConnected) return;
+      const pid = findPhoto(photoId)?.id || null;
+      if (r.changes.length) {
+        runId++; clearInterval(timer);
+        stage.replaceChildren(h('div.tryon-loading', current() && h('img', { src: current(), alt: '' }), h('div.tryon-loading-label', icon('loader-circle', 'i-sm spin'), '照你說的修改衣服…')));
+        actions.replaceChildren();
+        try {
+          for (const id of new Set(r.changes.map((c) => c.itemId))) upsertItem(await api.fixItem(id, r.changes.filter((c) => c.itemId === id), true));
+        } catch (e) { toast(e.message, { error: true }); }
+      }
+      if (r.redraw) {
+        const base = seed;
+        const one = await pickOne(title || t('虛擬試穿'), async (k) => ({ ...(await api.tryOn(itemIds, base + k + 1, null, pid)), seed: base + k + 1 }));
+        if (one) seed = one.seed; else if (!r.changes.length) return;
+      }
+      if (stage.isConnected) run();
+    };
+
     const run = async () => {
       const my = ++runId;
       const t0 = Date.now();
@@ -299,6 +322,7 @@ export function openTryOn(itemIds, title = '') {
             onpointerleave: () => compare.classList.remove('on'),
           }, '按住看原照')));
         actions.replaceChildren(...[
+          DEMO ? null : h('button.btn.btn-sm.tryon-fix', { onclick: fix }, icon('pencil', 'i-sm'), '哪裡不對？'),
           h('button.btn.btn-ghost.btn-sm', { onclick: () => { seed++; run(); } }, icon('refresh-cw', 'i-sm'), '換一張'),
           h('button.btn.btn-ghost.btn-sm', { onclick: () => saveImage(r.url, 'cabine-tryon.jpg') }, icon('download', 'i-sm'), '存檔'),
           h('button.btn.btn-ghost.btn-sm', { onclick: async (e) => {

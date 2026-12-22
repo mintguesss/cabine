@@ -819,3 +819,17 @@ a { color: inherit; text-decoration: none; }
 .match-cats .ctrl-label { margin: 0; flex: none; }
 /* 面板（確認視窗）打開時，提示訊息改到畫面上方，不要蓋住面板下面的按鈕 */
 body:has(#sheet-root .sheet) #toast-root { bottom: auto; top: calc(12px + var(--safe-t)); }
+/* 哪裡不對？ */
+.fix-text { width: 100%; resize: vertical; min-height: 64px; margin: 14px 0 8px; font-size: 16px; }
+.fix-rows { display: grid; gap: 10px; margin-top: 14px; }
+.fix-item { font-weight: 500; margin-top: 6px; }
+.fix-row { display: grid; grid-template-columns: 52px 1fr; gap: 8px; align-items: start; }
+.fix-label { font-size: 12.5px; color: var(--muted); line-height: 28px; }
+.fix-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fix-list { margin: 14px 0; }
+.fix-change { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line, rgba(0,0,0,.12)); }
+.fix-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.fix-option { position: relative; padding: 0; border: 1px solid var(--line, rgba(0,0,0,.12)); background: var(--card, #fff); aspect-ratio: 3 / 4; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
+.fix-option img { width: 100%; height: 100%; object-fit: contain; }
+.tryon-actions .tryon-fix { flex-basis: 100%; }
+@media (max-width: 420px) { .fix-options { grid-template-columns: repeat(2, 1fr); } }

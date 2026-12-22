@@ -1,8 +1,9 @@
 // 衣櫃：分類瀏覽、搜尋、篩選，點一件看詳細與修改。
 import { h, icon, sheet, toast, confirmSheet, imgUrl, colorDot, fmtDate, daysSince, fold } from '../ui.js';
 import { openTryOn, tryOnAvailable } from '../tryon.js';
+import { fixItem } from '../fix.js';
 import { state, tax, CAT_META, upsertItem, removeItem, itemById } from '../state.js';
-import { api, switchProfile } from '../api.js';
+import { api, switchProfile, DEMO } from '../api.js';
 import { attrEditor } from '../editor.js';
 import { costPerWear, fmtMoney, priceOf, similarItems } from '../insights.js';
 import { t as tt } from '../i18n.js';
@@ -389,6 +390,11 @@ export function openItem(id) {
         catch (err) { toast(err.message, { error: true }); e.currentTarget.disabled = false; }
       },
     });
+    // 整理完看得出哪裡不對：說給它聽，只重跑需要的部分
+    const fixTool = !DEMO && state.status?.flatten?.available && it.images?.flat && tool('pencil', '哪裡不對？', {
+      disabled: it.flatStatus === 'pending' || it.redoStatus === 'running',
+      onclick: () => fixItem(it, (saved) => { upsertItem(saved); Object.assign(it, saved); drawHero(); }).catch((err) => toast(err.message, { error: true })),
+    });
     // 想買的：買了就移進衣櫃（購買地點、連結原本就填好了）
     const buyTool = it.wish && tool('check', '買了', { onclick: async (e) => {
       e.currentTarget.disabled = true;
@@ -400,6 +406,7 @@ export function openItem(id) {
       buyTool,
       tool('sparkles', '用這件搭配', { href: `#/outfits?anchor=${it.id}`, onclick: () => close() }),
       tryOnAvailable() && it.category !== '內衣' && tool('person-standing', '穿上試試', { onclick: () => openTryOn([it.id], it.name) }),
+      fixTool,
       flattenTool,
       it.link && tool('link', '商品頁', { href: it.link, target: '_blank', rel: 'noopener' }),
     );

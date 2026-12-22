@@ -26,6 +26,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from memory import commit_free
+
 # Apple MPS 還不支援的少數運算自動改用 CPU 算（不然直接報錯）
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
@@ -225,6 +227,7 @@ def flatten(data: bytes, category: str, seed: int, noun: str = "", plain: bool =
     with _lock:
         pipe = get_pipe()
         emb = encode_cached(prompt_for(category, noun, plain, texture))
+        make_room()
         t = time.time()
         out = pipe(
             image=src,
@@ -308,20 +311,38 @@ _te_busy = 0    # 正在用的請求數
 TE_IDLE = int(os.environ.get("FLATTEN_TE_IDLE", "600"))
 
 
-def _te_idle_watch():
+def release_te() -> bool:
+    """把文字編碼器從記憶體放掉（正在用就不放）"""
     global _te, _te_offloaded
+    with _te_lock:
+        if _te is None or _te_busy:
+            return False
+        _te = None
+        _te_offloaded = False
+    import gc
+
+    gc.collect()
+    empty_cache()
+    return True
+
+
+def make_room(need: float = 12e9) -> bool:
+    """畫一張圖還要再多約 7GB 記憶體：剩不多時先放掉文字編碼器（約 8GB，下次要用再花幾秒載入），
+    不然分頁檔用光，整台電腦的程式都會出錯"""
+    free = commit_free()
+    if free is None or free >= need or not release_te():
+        return False
+    log(f"記憶體剩 {free / 1e9:.0f}GB，先放掉文字編碼器")
+    return True
+
+
+def _te_idle_watch():
     while True:
         time.sleep(60)
-        with _te_lock:
-            if _te is None or _te_busy or not TE_IDLE or time.time() - _te_last < TE_IDLE:
-                continue
-            _te = None
-            _te_offloaded = False
-        import gc
-
-        gc.collect()
-        empty_cache()
-        log("文字編碼器閒置，先從記憶體放掉")
+        if not TE_IDLE or time.time() - _te_last < TE_IDLE:
+            continue
+        if release_te():
+            log("文字編碼器閒置，先從記憶體放掉")
 
 
 def get_text_encoder():
@@ -448,7 +469,11 @@ def warm():
     t = time.time()
     with _lock:
         get_pipe()
-    get_text_encoder()
+    free = commit_free()
+    if free is not None and free < 20e9:
+        log(f"記憶體剩 {free / 1e9:.0f}GB，文字編碼器等用到再載入")
+    else:
+        get_text_encoder()
     log(f"預先載入完成 {time.time() - t:.1f}s")
 
 
@@ -475,6 +500,7 @@ def tryon(person: bytes, garments: list, seed: int, mode: str = "replace", keep:
     with _lock:
         pipe = get_pipe()
         emb = encode_cached(prompt)
+        make_room()
         t = time.time()
         out = pipe(
             image=refs,
@@ -508,11 +534,15 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"{}")
 
     def do_POST(self):
-        if self.path not in ("/flatten", "/tryon", "/warm", "/encode"):
+        if self.path not in ("/flatten", "/tryon", "/warm", "/encode", "/free"):
             return self._send(404, b"{}")
         try:
             n = int(self.headers.get("Content-Length", "0"))
             data = self.rfile.read(n)
+            if self.path == "/free":
+                # need：剩不到這麼多（GB）才放；沒給就一定放
+                need = json.loads(data or b"{}").get("need")
+                return self._send(200, json.dumps({"ok": True, "freed": make_room(float(need) * 1e9) if need else release_te()}).encode())
             if self.path == "/warm":
                 warm()
                 return self._send(200, b'{"ok":true}')

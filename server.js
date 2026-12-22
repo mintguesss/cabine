@@ -7,13 +7,14 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { normalizeImage } from './lib/image.js';
-import { analyzePhoto, analyzeRegion, getTemp, dropTemp, localStatus, reprocessItem, hemOf } from './lib/pipeline.js';
+import { analyzePhoto, analyzeRegion, getTemp, dropTemp, localStatus, reprocessItem, hemOf, nameOf } from './lib/pipeline.js';
 import { fetchProduct, LinkError, isPrivateIp } from './lib/product.js';
 import { suggestOutfits, wardrobeGaps, seasonOf, buildPrefs, planTrip, planWeek, laundryDue, wishMatches, washRules, cleanWashRules } from './lib/outfits.js';
 import { fetchEvents, occasionForDay } from './lib/calendar.js';
 import * as store from './lib/store.js';
 import * as backup from './lib/backup.js';
 import * as learned from './lib/learned.js';
+import * as feedback from './lib/feedback.js';
 import { claudeAvailable, usageSummary, AIError } from './lib/claude.js';
 import * as flatten from './lib/flatten.js';
 import { suggestFrame } from './lib/tryon-compose.js';
@@ -261,6 +262,8 @@ const serial = (fn) => {
 // 辨識模型用過就一直佔著約 3.4GB 顯示記憶體：試穿前、和閒置 5 分鐘後放掉。下次辨識會自動重新載入（多不到 1 秒）
 const GPU_IDLE_MS = 5 * 60e3;
 let idleTimer = null;
+/** 排隊做辨識、去背：會用到約 10GB 記憶體，先確定夠 */
+const recognize = (fn) => serial(async () => { await flatten.makeRoom(16); return fn(); });
 async function freeGpu() {
   if (!LOCAL_ENABLED) return;
   try {
@@ -310,7 +313,7 @@ app.post('/api/analyze', async (req, res) => {
     const norm = await normalizeImage(buf);
     emit({ type: 'photo', width: norm.width, height: norm.height, preview: 'data:image/jpeg;base64,' + norm.buf.toString('base64') });
     const engine = pickEngine(req);
-    await serial(() => analyzePhoto(norm, { engine, recall: recallFixes(), emit: (o) => emit(o.type === 'item' && product ? { ...o, product } : o) }));
+    await recognize(() => analyzePhoto(norm, { engine, recall: recallFixes(), emit: (o) => emit(o.type === 'item' && product ? { ...o, product } : o) }));
   } catch (err) {
     if (!(err instanceof LinkError || err instanceof AIError || err.status)) console.error(err);
     emit({ type: 'error', message: err.message || '辨識失敗' });
@@ -322,7 +325,7 @@ app.post('/api/analyze-region', async (req, res) => {
   try {
     const { imageId, box, category } = req.body || {};
     const owner = store.currentProfile();
-    const out = await serial(() => analyzeRegion({ imageId, box, category, engine: pickEngine(req), recall: recallFixes(owner) }));
+    const out = await recognize(() => analyzeRegion({ imageId, box, category, engine: pickEngine(req), recall: recallFixes(owner) }));
     res.json(out);
   } catch (err) {
     if (!err.status) console.error(err);
@@ -432,11 +435,16 @@ app.post('/api/items/:id/redo', async (req, res) => {
   if (it.redoStatus === 'running') return res.json(it);
   // 馬上回應，在背景跑：卡片上會顯示「重新辨識中」，前端輪詢到結果就換上
   res.json(await store.setItemSystem(it.id, { redoStatus: 'running' }));
+  await redoItem(it, hint);
+});
+
+/** 這件用原始照片重新去背、辨識。then：辨識完、重畫商品圖之前要做的事（套用使用者說的修改） */
+async function redoItem(it, hint, then = null) {
   const t0 = Date.now();
   try {
     const src = it.images.source && it.srcBox;
     const buf = fs.readFileSync(path.join(store.IMAGE_DIR, src ? it.images.source : it.images.context));
-    const { files, attrs, box, vec } = await serial(() => reprocessItem(buf, { category: it.category, srcBox: src ? it.srcBox : null, hint, recall: recallFixes(it.owner || '') }));
+    const { files, attrs, box, vec } = await recognize(() => reprocessItem(buf, { category: it.category, srcBox: src ? it.srcBox : null, hint, recall: recallFixes(it.owner || '') }));
     if (vec) await learned.remember(it.id, { vec, owner: it.owner || '', category: attrs.category });
     await store.setItemImage(it.id, 'cutout', files.cutout);
     await store.setItemImage(it.id, 'thumb', files.thumb);
@@ -448,12 +456,109 @@ app.post('/api/items/:id/redo', async (req, res) => {
     if (src && box) fields.srcBox = box; // 提示後拆成上衣＋裙子時，之後重新辨識跟著新的這件
     if (hint) fields.category = attrs.category || hint;
     await store.setItemSystem(it.id, { ...fields, shapeV: 1, redoStatus: undefined });
+    await then?.();
     console.log(`重新辨識完成：${store.getItem(it.id).name}（${((Date.now() - t0) / 1000).toFixed(1)} 秒）`);
     if (flatten.flattenAvailable()) await flatten.enqueue(it.id);
   } catch (err) {
     console.error('重新辨識失敗：', err);
     await store.setItemSystem(it.id, { redoStatus: 'failed' });
   }
+}
+
+// ---------- 哪裡不對？ ----------
+/** 把使用者的一句話轉成要改的欄位（只解讀，不套用） */
+app.post('/api/feedback/parse', async (req, res) => {
+  const items = (Array.isArray(req.body?.itemIds) ? req.body.itemIds : []).slice(0, 6).map(String).map(store.getItem).filter(Boolean);
+  if (!items.length || !String(req.body?.text || '').trim()) return res.status(400).json({ error: '請說說哪裡不對' });
+  const ask = flatten.flattenAvailable()
+    ? (sys, text) => flatten.withTryOnPriority(() => serial(async () => { await freeGpu(); return flatten.ask(sys, text); }))
+    : null;
+  res.json(await feedback.interpret(req.body.text, items, ask));
+});
+
+/** 套用修改並重跑需要的部分。body：{ changes, wait }；wait＝等商品圖畫完才回應（試穿要用新的圖） */
+app.post('/api/items/:id/fix', async (req, res) => {
+  const it = store.getItem(req.params.id);
+  if (!it) return res.status(404).json({ error: '找不到這件衣物' });
+  if (it.redoStatus === 'running') return res.status(409).json({ error: '這件正在重新辨識，等一下再試' });
+  const changes = (Array.isArray(req.body?.changes) ? req.body.changes : []).slice(0, 12).filter((c) => c?.itemId === it.id && feedback.validChange(c, [it]));
+  if (!changes.length) return res.status(400).json({ error: '沒有要改的地方' });
+  const split = changes.some((c) => c.field === 'split');
+  const wasDress = it.category === '洋裝連身';
+  const cat = changes.find((c) => c.field === 'category')?.value;
+  const hint = split ? (wasDress ? '上衣' : it.category) : cat && cat !== it.category ? cat : null;
+  const apply = async () => {
+    const now = store.getItem(it.id);
+    const prev = structuredClone(now);
+    const patch = feedback.toFields(now, changes);
+    if (hint && !split) patch.category = hint;
+    // 名稱：自動取的就重新取；自己取的只換掉裡面的顏色、品項
+    const next = { ...prev, ...patch };
+    if (prev.name === nameOf(prev)) patch.name = nameOf(next);
+    else if (prev.name) {
+      patch.name = prev.name;
+      if (patch.subcategory && prev.subcategory) patch.name = patch.name.replace(prev.subcategory, patch.subcategory);
+      if (patch.colors && prev.colors?.[0]?.name) patch.name = patch.name.replace(prev.colors[0].name, patch.colors[0].name);
+    }
+    await store.updateItem(it.id, patch);
+    await store.setItemSystem(it.id, { shapeV: 1 });
+    await learnFix(store.getItem(it.id), prev, patch).catch((e) => console.warn('記住修正失敗：', e.message));
+  };
+  console.log(`哪裡不對：${it.name} → ${changes.map((c) => `${c.field}=${c.value}`).join('、')}`);
+  const canRedo = LOCAL_ENABLED && (it.images?.context || it.images?.source);
+  const orig = structuredClone(it);
+  if (hint && canRedo) {
+    await store.setItemSystem(it.id, { redoStatus: 'running' });
+    const job = redoItem(it, hint, apply).then(async () => {
+      // 一件洋裝其實是兩件：另一半也從原圖切出來，新增成一件
+      if (split && wasDress && store.getItem(it.id)?.redoStatus !== 'failed') await addOtherHalf(orig);
+    }).catch((e) => console.error('拆成兩件失敗：', e));
+    if (!req.body.wait) return res.json(store.getItem(it.id));
+    await job;
+  } else {
+    await apply();
+    // 只改下襬不影響商品圖（試穿才看得出來）
+    if (changes.some((c) => c.field !== 'hem') && flatten.flattenAvailable()) await flatten.enqueue(it.id);
+  }
+  if (req.body.wait) await flatten.settled(it.id);
+  res.json(store.getItem(it.id));
+});
+async function addOtherHalf(orig) {
+  const src = orig.images.source && orig.srcBox;
+  // 重新辨識後原圖還在（只換了去背圖）
+  const buf = fs.readFileSync(path.join(store.IMAGE_DIR, src ? orig.images.source : orig.images.context));
+  const { files, attrs, box, vec } = await recognize(() => reprocessItem(buf, { category: '下身', srcBox: src ? orig.srcBox : null, hint: '下身', recall: recallFixes(orig.owner || '') }));
+  const { confidence: _c, subcategoryOptions: _s, vec: _v, ...item } = attrs;
+  const rec = await store.withProfile(orig.owner || '', () => store.addItem({ ...item, ...(src && box ? { srcBox: box } : {}), shapeV: 1 }, files));
+  if (vec) await learned.remember(rec.id, { vec, owner: rec.owner || '', category: rec.category });
+  console.log(`拆成兩件，新增：${rec.name}`);
+  if (flatten.flattenAvailable()) await flatten.enqueue(rec.id);
+}
+
+// 商品圖多了圖案、畫壞了：多畫幾張讓使用者挑（一次請求畫一張），挑中的才換上
+const flatOptions = new Map(); // key → { id, webp, at }
+app.post('/api/items/:id/flat-option', async (req, res) => {
+  const it = store.getItem(req.params.id);
+  if (!it?.images?.cutout) return res.status(404).json({ error: '找不到這件衣物' });
+  if (!flatten.flattenAvailable()) return res.status(503).json({ error: '這台伺服器沒有安裝 AI 整理模型' });
+  try {
+    const webp = await flatten.renderFlat(it, { seed: crypto.randomInt(1, 1e6) });
+    for (const [k, v] of flatOptions) if (Date.now() - v.at > 30 * 60e3) flatOptions.delete(k);
+    while (flatOptions.size >= 24) flatOptions.delete(flatOptions.keys().next().value);
+    const key = crypto.randomBytes(12).toString('hex');
+    flatOptions.set(key, { id: it.id, webp, at: Date.now() });
+    res.json({ key, url: '/api/flat-option/' + key });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.get('/api/flat-option/:key', (req, res) => {
+  const o = flatOptions.get(req.params.key);
+  return o ? res.type('image/webp').send(o.webp) : res.status(404).end();
+});
+app.post('/api/items/:id/flat-option/:key', async (req, res) => {
+  const o = flatOptions.get(req.params.key);
+  if (!o || o.id !== req.params.id || !store.getItem(o.id)) return res.status(410).json({ error: '這張已經過期，請再畫一次' });
+  await store.setItemImage(o.id, 'flat', o.webp);
+  res.json(await store.setItemSystem(o.id, { flatStatus: 'done' }));
 });
 
 // 想買清單：這件能跟衣櫃裡哪些衣服搭、能排出幾套、會不會補上衣櫃缺的
@@ -797,7 +902,7 @@ const httpServer = app.listen(PORT, (err) => {
     if (flatten.flattenAvailable() && store.anyBodyPhoto()) flatten.prepareTryOn([]).catch((e) => console.warn('試穿模型預先載入失敗：', e.message));
     // 上次停下來時還沒整理完的，接著整理（不然會一直顯示「整理中」）
     // 重新辨識做到一半被關掉的：標成失敗，使用者可以再按一次
-    for (const it of store.listItems()) if (it.redoStatus === 'running') store.setItemSystem(it.id, { redoStatus: 'failed' });
+    for (const it of store.allItems()) if (it.redoStatus === 'running') store.setItemSystem(it.id, { redoStatus: 'failed' });
     // 版型、長度是後來才加的欄位：舊衣物在背景一件一件補（穿搭推薦看比例用）
     if (LOCAL_ENABLED) backfillFit().catch((e) => console.warn('補版型失敗：', e.message)).then(backfillShape).catch((e) => console.warn('補下襬失敗：', e.message));
     const left = store.pendingFlatten();
