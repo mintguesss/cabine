@@ -278,12 +278,21 @@ await step('自己搭一套：挑衣服存進收藏，再編輯', async () => {
   await waitFor(() => js("return [...document.querySelectorAll('.build-cta button')].length > 0"), 5000, '自己搭一套按鈕');
   await js("document.querySelector('.build-cta button').click()");
   await waitFor(() => js("return document.querySelectorAll('.build-item').length > 2"), 5000, '挑衣服的清單');
-  // 上衣挑三件：最多兩件，第三件會換掉最早那件；下身挑一件
+  // 上衣挑三件、沒有外套：不讓存、說清楚哪裡有問題；加一件外套就可以；再拿掉外套和一件上衣，剩兩件也可以
   await js(`const cat = (c) => [...document.querySelectorAll('.build-cat')].find((s) => s.querySelector('.build-cat-head span').textContent === c);
     for (let k = 0; k < 3; k++) cat('上衣').querySelectorAll('.build-item')[k].click();
     cat('下身').querySelector('.build-item').click();`);
-  const on = await js("return document.querySelectorAll('.build-item.on').length");
-  assert(on === 3, '上衣最多兩件＋下身一件，應該選了 3 件，實際 ' + on);
+  const builder = () => js(`return { on: document.querySelectorAll('.build-item.on').length, why: document.querySelector('.build-problem').textContent, off: [...document.querySelectorAll('.build-actions button')].at(-1).disabled }`);
+  const tap = (c, k) => js(`[...document.querySelectorAll('.build-cat')].find((s) => s.querySelector('.build-cat-head span').textContent === '${c}').querySelectorAll('.build-item')[${k}].click()`);
+  let b = await builder();
+  assert(b.on === 4 && b.off && b.why.includes('上衣選了 3 件') && b.why.includes('最多 2 件'), '三件上衣沒有外套應該不能存：' + JSON.stringify(b));
+  await tap('外套', 0);
+  b = await builder();
+  assert(b.on === 5 && !b.off && !b.why, '三件上衣加外套應該可以存：' + JSON.stringify(b));
+  assert(await js("return document.querySelectorAll('.build-preview .piece').length") === 5, '拼貼要看得到全部五件');
+  await tap('外套', 0); await tap('上衣', 0);
+  b = await builder();
+  assert(b.on === 3 && !b.off && !b.why, '兩件上衣＋下身應該可以存：' + JSON.stringify(b));
   assert(await js("return document.querySelector('.build-preview .look-canvas .piece') != null"), '上面要即時顯示拼貼');
   await js(`const i = document.querySelector('.build-bar .input'); i.value = '自己搭測試'; i.dispatchEvent(new Event('input'));
     [...document.querySelectorAll('.build-actions button')].find((b) => b.textContent.includes('存進收藏')).click();`);
@@ -384,8 +393,8 @@ await step('衣櫃長按多選：批次封存、刪除要先確認', async () =>
   await js(`[...document.querySelectorAll('.sel-bar button')].find((b) => b.textContent.includes('存成一套')).click()`);
   await waitFor(() => $count('.build-sheet'), 3000, '自己搭的面板');
   const kept = await js(`return document.querySelectorAll('.build-item.on').length`);
-  const note = await js(`return document.querySelector('.build-extra')?.textContent || ''`);
-  assert(kept === 2 || (kept === 1 && note), `面板裡選了 ${kept} 件，說明「${note}」`);
+  const note = await js(`return document.querySelector('.build-problem').textContent`);
+  assert(kept === 2 && !note, `面板裡選了 ${kept} 件，說明「${note}」`);
   await js(`const i = document.querySelector('.build-bar .input'); i.value = '多選測試'; i.dispatchEvent(new Event('input'));
     [...document.querySelectorAll('.build-actions button')].find((b) => b.textContent.includes('存進收藏')).click()`);
   await waitFor(async () => (await api('/api/outfits')).length === before + 1, 5000, '多選存成一套');

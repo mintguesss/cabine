@@ -8,6 +8,7 @@ import { shareLook } from '../share.js';
 import { tripView } from './trip.js';
 import { weekView } from './week.js';
 import { lang, locale, t, tr } from '../i18n.js';
+import { MAX, TOPS_WITH_OUTER, groupOf, maxOf, overLimit } from '../outfit-limits.js';
 
 const ctl = { occasion: '日常', temp: null, tab: 'suggest', anchor: null, results: null, gaps: [], loading: false, today: null, occasionPicked: false, shown: [] };
 const WEATHER_KEY = 'closet-weather';
@@ -237,14 +238,15 @@ export function collage(items, no = '') {
     h('img', { src: imgUrl(it, it.images?.flat ? 'flat' : 'cutout'), alt: it.name, loading: 'lazy' })));
 
   const colL = side.length ? 4 : 18, colW = side.length ? 54 : 64;
-  const upper = main.filter((i) => i.category !== '下身').slice(0, 2);
+  const upper = main.filter((i) => i.category !== '下身').slice(0, TOPS_WITH_OUTER);
   const lower = main.filter((i) => i.category === '下身').slice(0, 1);
   const dress = upper.find((i) => i.category === '洋裝連身');
   if (dress && !lower.length) place(dress, { left: colL, top: 4, width: colW, height: 92 });
   else {
     const upH = lower.length ? 44 : 92;
-    upper.forEach((it, k) => place(it, upper.length > 1
-      ? { left: colL + k * colW * 0.42, top: 4 + k * 6, width: colW * 0.58, height: upH - 6 }
+    upper.forEach((it, k) => place(it, upper.length > 2
+      ? { left: colL + k * colW * 0.25, top: 4 + k * 5, width: colW * 0.5, height: upH - 10 }
+      : upper.length > 1 ? { left: colL + k * colW * 0.42, top: 4 + k * 6, width: colW * 0.58, height: upH - 6 }
       : { left: colL, top: 4, width: colW, height: upH }));
     lower.forEach((it) => place(it, upper.length ? { left: colL, top: 50, width: colW, height: 47 } : { left: colL, top: 4, width: colW, height: 92 }));
   }
@@ -445,20 +447,20 @@ function laundryBar() {
 }
 
 // ---------- 自己搭一套：從衣櫃挑幾件，存進收藏（也可以先試穿） ----------
-// 上衣可以疊兩件、配件可以好幾樣，其他類別一次一件（點別件就換掉）
+// 只能一件的類別點別件就換掉；可以好幾件的（上衣、配件）選太多不會偷偷拿掉，會說哪裡有問題、不讓存
 const BUILD_ORDER = ['上衣', '外套', '洋裝連身', '下身', '鞋子', '包包', '配件', '內衣'];
-const BUILD_MAX = { 上衣: 2, 配件: 4 };
+/** 選太多件時的說明：哪一類、幾件、是哪幾件 */
+function limitText({ group, max, items }) {
+  const p = { cat: tr(group), n: items.length, max, more: TOPS_WITH_OUTER, names: items.slice(0, 4).map((i) => tr(i.name)).join('、') + (items.length > 4 ? '…' : '') };
+  return group === '上衣' && max < TOPS_WITH_OUTER
+    ? t('{cat}選了 {n} 件，沒有外套時最多 {max} 件（有外套可以 {more} 件）：{names}', p)
+    : t('{cat}選了 {n} 件，最多 {max} 件：{names}', p);
+}
 /** start：一打開就先放好的衣服（衣櫃多選帶過來的）；onSaved：存好之後做什麼（沒給就切到收藏） */
 export function openBuilder(root, edit = null, { start = [], onSaved = null } = {}) {
   const owned = state.items.filter((i) => !i.wish);
   const picked = new Set((edit?.itemIds || []).filter((id) => owned.some((i) => i.id === id)));
-  // 同一類選太多：照這裡的上限留最後選的幾件，其他的講清楚是哪些
-  const extra = [];
-  for (const it of start.map(itemById).filter((i) => i && !i.wish)) {
-    const same = [...picked].map(itemById).filter((x) => x.category === it.category);
-    if (same.length >= (BUILD_MAX[it.category] || 1)) { picked.delete(same[0].id); extra.push(same[0]); }
-    picked.add(it.id);
-  }
+  for (const id of start) if (owned.some((i) => i.id === id)) picked.add(id);
   let named = !!edit?.name;
   sheet((close) => {
     const preview = h('div.build-preview');
@@ -468,18 +470,21 @@ export function openBuilder(root, edit = null, { start = [], onSaved = null } = 
     const saveBtn = h('button.btn.btn-accent', { onclick: save }, icon('bookmark', 'i-sm'), edit ? '儲存變更' : '存進收藏');
     const items = () => [...picked].map(itemById).filter(Boolean);
     const sections = h('div.build-sections');
+    const problem = h('div.build-problem', { role: 'alert' });
     const draw = () => {
       const list = items();
       preview.replaceChildren(list.length ? collage(list) : h('div.build-empty', icon('shirt', 'i-lg'), h('span', '從下面挑衣服')));
       if (!named) nameIn.placeholder = list.length ? lookTitle(list) || t('名稱') : t('名稱（不填就用品項名）');
       countEl.textContent = t('已選 {n} 件', { n: list.length });
-      saveBtn.disabled = !list.length;
-      if (tryBtn) tryBtn.disabled = !list.length;
+      const over = overLimit(list);
+      problem.replaceChildren(...(over.length ? [h('strong', '還不能存'), ...over.map((g) => h('p', limitText(g)))] : []));
+      saveBtn.disabled = !list.length || over.length > 0;
+      if (tryBtn) tryBtn.disabled = saveBtn.disabled;
       sections.replaceChildren(...BUILD_ORDER.map((cat) => {
         const pool = owned.filter((i) => i.category === cat);
         if (!pool.length) return null;
         return h('section.build-cat',
-          h('div.build-cat-head', h('span', cat), BUILD_MAX[cat] ? h('small', t('最多 {n} 件', { n: BUILD_MAX[cat] })) : null),
+          h('div.build-cat-head', h('span', cat), MAX[cat] ? h('small', t('最多 {n} 件', { n: maxOf(cat, list) })) : null),
           h('div.build-row', pool.map((it) => h('button.build-item' + (picked.has(it.id) ? '.on' : ''), {
             'aria-pressed': String(picked.has(it.id)), title: it.name,
             onclick: () => toggle(it),
@@ -489,16 +494,15 @@ export function openBuilder(root, edit = null, { start = [], onSaved = null } = 
     const toggle = (it) => {
       if (picked.has(it.id)) picked.delete(it.id);
       else {
-        const same = [...picked].map(itemById).filter((x) => x?.category === it.category);
-        const max = BUILD_MAX[it.category] || 1;
-        if (same.length >= max) picked.delete(same[0].id); // 這類已經滿了：換掉最早選的那件
+        const same = items().filter((x) => groupOf(x) === groupOf(it));
+        if (same.length === 1 && maxOf(groupOf(it), items()) === 1) picked.delete(same[0].id); // 只能一件的：換掉原本那件
         picked.add(it.id);
       }
       draw();
     };
     async function save() {
       const list = items();
-      if (!list.length) return;
+      if (!list.length || overLimit(list).length) return;
       saveBtn.disabled = true;
       try {
         await api.saveOutfit({ itemIds: list.map((i) => i.id), name: nameIn.value.trim() || lookTitle(list), occasion: edit?.occasion || null, note: edit?.note || '' });
@@ -517,10 +521,9 @@ export function openBuilder(root, edit = null, { start = [], onSaved = null } = 
         h('div', h('span.eyebrow', '自己搭'), h('div.look-title', { style: { marginTop: '2px' } }, edit ? '編輯這套' : '搭一套新的')),
         h('button.btn.btn-icon.sheet-close', { onclick: close, 'aria-label': '關閉' }, icon('x'))),
       preview,
-      extra.length ? h('p.note.build-extra', t('同一類選太多件，先拿掉了：{names}', { names: extra.map((i) => tr(i.name)).join('、') })) : null,
       h('div.build-bar', nameIn, countEl),
       sections,
-      h('div.build-actions', tryBtn, saveBtn),
+      h('div.build-actions', problem, tryBtn, saveBtn),
       edit?.cover ? h('p.note', '改了衣服之後，原本的試穿封面會拿掉，可以再試穿一次存新的。') : null,
     );
   });
