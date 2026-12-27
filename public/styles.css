@@ -1088,6 +1088,9 @@ html:lang(en) .display-zh, html:lang(en) .section-title { letter-spacing: 0.18em
   backdrop-filter: saturate(1.4) blur(18px); -webkit-backdrop-filter: saturate(1.4) blur(18px);
 }
 .sel-bar .sel-count { flex: 1; font-size: 13px; letter-spacing: 0.08em; }
+/* 圖示在上、文字在下：手機寬度才放得下四顆 */
+.sel-bar .btn-sm { flex-direction: column; gap: 3px; min-width: 50px; height: auto; padding: 7px 4px; font-size: 11px; letter-spacing: 0.04em; border: 0; }
+.build-extra { margin: 8px 0 0; }
 @media (min-width: 760px) {
   .sel-bar { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(14px + var(--safe-b)); width: 520px; min-height: var(--tabbar-h); padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); box-shadow: var(--shadow); }
 }

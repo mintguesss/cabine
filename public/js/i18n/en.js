@@ -383,6 +383,7 @@ export default {
   '刪除「{0}」？': 'Delete “{0}”?', '這張照片和目前的試穿結果都會刪掉（存成封面的不受影響）。': 'This photo and current try-on results will be deleted (saved outfit covers stay).',
   '可以存好幾張（不同髮型、姿勢），取個名字，試穿時再挑要用哪張。': 'Keep several (different hair, poses), name them, and pick one when you try on.',
   找不到這張全身照: 'That full-body photo is gone', '約 15～30 秒；第一次用還要多等模型載入。': 'About 15–30 seconds; the first run also waits for the model to load.',
+  去看看: 'View', '同一類選太多件，先拿掉了：{names}': 'Too many of the same type, left out: {names}',
   自己搭一套: 'Build your own', 自己搭: 'Build', 搭一套新的: 'New outfit', 編輯這套: 'Edit outfit', 編輯: 'Edit', 存進收藏: 'Save to favourites', 儲存變更: 'Save changes',
   '名稱（不填就用品項名）': 'Name (optional)', '已選 {n} 件': '{n} selected', 袖長: 'Sleeves', '長袖（袖子綁在前面）': 'Long (sleeves tied in front)', 不確定: 'Not sure', 全選: 'Select all', 全不選: 'Select none', 取消多選: 'Cancel selection', 多選操作: 'Selection actions', '刪除這 {n} 件衣物？': 'Delete {n} items?', '。包含它們的收藏穿搭也會刪除，無法復原。': '. Saved outfits containing them will be deleted too. This cannot be undone.', '已刪除 {n} 件': 'Deleted {n} items', '已封存 {n} 件：可以在「日誌」放回衣櫃': 'Archived {n} items: you can restore them from Journal', '最多 {n} 件': 'up to {n}', 從下面挑衣服: 'Pick pieces below',
   已存進收藏: 'Saved to favourites', 已更新這套: 'Outfit updated', '改了衣服之後，原本的試穿封面會拿掉，可以再試穿一次存新的。': 'Changing the pieces removes the try-on cover; try it on again to save a new one.',

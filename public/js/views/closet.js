@@ -8,6 +8,7 @@ import { attrEditor } from '../editor.js';
 import { costPerWear, fmtMoney, priceOf, similarItems } from '../insights.js';
 import { t as tt } from '../i18n.js';
 import { sizeFold, adviseSize } from '../sizeui.js';
+import { openBuilder, showSaved } from './outfits.js';
 
 // wish：看「想買清單」（還沒買的衣服，不算在衣櫃裡）
 const view = { cat: '全部', q: '', sort: 'new', color: null, season: null, laundry: false, wish: false };
@@ -119,7 +120,11 @@ export function renderCloset(root) {
     bar.replaceChildren(
       h('button.btn.btn-ghost.btn-icon', { onclick: stop, 'aria-label': '取消多選' }, icon('x')),
       h('span.sel-count', t2('已選 {n} 件', sel.size)),
-      h('button.btn.btn-ghost.btn-sm', { onclick: () => { sel = all ? null : new Set(list.map((i) => i.id)); drawGrid(); } }, all ? '全不選' : '全選'),
+      !view.wish && h('button.btn.btn-ghost.btn-sm', { disabled: sel.size < 2, onclick: () => openBuilder(root, null, { start: [...sel], onSaved: () => {
+        sel = null; draw();
+        toast('已存進收藏', { action: { label: '去看看', onClick: showSaved } });
+      } }) }, icon('bookmark', 'i-sm'), '存成一套'),
+      h('button.btn.btn-ghost.btn-sm', { onclick: () => { sel = all ? null : new Set(list.map((i) => i.id)); drawGrid(); } }, icon('list-checks', 'i-sm'), all ? '全不選' : '全選'),
       !view.wish && h('button.btn.btn-ghost.btn-sm', { onclick: async () => {
         const its = picked();
         try {

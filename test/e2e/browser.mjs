@@ -379,6 +379,27 @@ await step('衣櫃長按多選：批次封存、刪除要先確認', async () =>
   assert(await js(`return getComputedStyle(document.querySelector('.tabbar')).visibility === 'hidden'`), '多選時底部分頁列沒有收起來');
   const picked = await js(`return [...document.querySelectorAll('article.card.selected')].length`);
   assert(picked === 2, `勾起來的卡片 ${picked} 張`);
+  // 存成一套：打開自己搭的面板、選的兩件已經放好；存完回到衣櫃、離開多選
+  const before = (await api('/api/outfits')).length;
+  await js(`[...document.querySelectorAll('.sel-bar button')].find((b) => b.textContent.includes('存成一套')).click()`);
+  await waitFor(() => $count('.build-sheet'), 3000, '自己搭的面板');
+  const kept = await js(`return document.querySelectorAll('.build-item.on').length`);
+  const note = await js(`return document.querySelector('.build-extra')?.textContent || ''`);
+  assert(kept === 2 || (kept === 1 && note), `面板裡選了 ${kept} 件，說明「${note}」`);
+  await js(`const i = document.querySelector('.build-bar .input'); i.value = '多選測試'; i.dispatchEvent(new Event('input'));
+    [...document.querySelectorAll('.build-actions button')].find((b) => b.textContent.includes('存進收藏')).click()`);
+  await waitFor(async () => (await api('/api/outfits')).length === before + 1, 5000, '多選存成一套');
+  const made = (await api('/api/outfits')).find((o) => o.name === '多選測試');
+  assert(made?.itemIds.length === kept, '存進去的件數不對');
+  await waitFor(() => js(`return !document.querySelector('.sel-bar') && !document.querySelector('.build-sheet')`), 3000, '存完離開多選');
+  await api('/api/outfits/' + made.id, 'DELETE');
+  // 重新選兩件
+  await js(`const c = document.querySelectorAll('article.card')[0];
+    c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
+    await new Promise((r) => setTimeout(r, 600));
+    c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); c.click();
+    document.querySelectorAll('article.card')[1].click();`);
+  await waitFor(() => $count('.sel-bar'), 3000, '重新多選');
   // 刪除：先跳確認，按取消什麼都不刪
   await js(`[...document.querySelectorAll('.sel-bar button')].find((b) => b.textContent.includes('刪除')).click()`);
   await waitFor(() => js(`return document.body.innerText.includes('刪除這 2 件衣物？')`), 3000, '刪除確認');

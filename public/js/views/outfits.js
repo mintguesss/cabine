@@ -7,7 +7,7 @@ import { openTryOn, tryOnAvailable } from '../tryon.js';
 import { shareLook } from '../share.js';
 import { tripView } from './trip.js';
 import { weekView } from './week.js';
-import { lang, locale, t } from '../i18n.js';
+import { lang, locale, t, tr } from '../i18n.js';
 
 const ctl = { occasion: '日常', temp: null, tab: 'suggest', anchor: null, results: null, gaps: [], loading: false, today: null, occasionPicked: false, shown: [] };
 const WEATHER_KEY = 'closet-weather';
@@ -423,6 +423,8 @@ function dueItems() {
   try { ids = JSON.parse(localStorage.getItem(DUE_KEY)) || []; } catch { /* 壞掉就當沒有 */ }
   return ids.map(itemById).filter((i) => i && !i.laundry && !i.archived);
 }
+/** 直接看收藏（從別的頁面過來） */
+export function showSaved() { ctl.tab = 'saved'; location.hash = '#/outfits'; }
 function laundryBar() {
   const due = dueItems();
   if (!due.length) return '';
@@ -446,9 +448,17 @@ function laundryBar() {
 // 上衣可以疊兩件、配件可以好幾樣，其他類別一次一件（點別件就換掉）
 const BUILD_ORDER = ['上衣', '外套', '洋裝連身', '下身', '鞋子', '包包', '配件', '內衣'];
 const BUILD_MAX = { 上衣: 2, 配件: 4 };
-function openBuilder(root, edit = null) {
+/** start：一打開就先放好的衣服（衣櫃多選帶過來的）；onSaved：存好之後做什麼（沒給就切到收藏） */
+export function openBuilder(root, edit = null, { start = [], onSaved = null } = {}) {
   const owned = state.items.filter((i) => !i.wish);
   const picked = new Set((edit?.itemIds || []).filter((id) => owned.some((i) => i.id === id)));
+  // 同一類選太多：照這裡的上限留最後選的幾件，其他的講清楚是哪些
+  const extra = [];
+  for (const it of start.map(itemById).filter((i) => i && !i.wish)) {
+    const same = [...picked].map(itemById).filter((x) => x.category === it.category);
+    if (same.length >= (BUILD_MAX[it.category] || 1)) { picked.delete(same[0].id); extra.push(same[0]); }
+    picked.add(it.id);
+  }
   let named = !!edit?.name;
   sheet((close) => {
     const preview = h('div.build-preview');
@@ -495,6 +505,7 @@ function openBuilder(root, edit = null) {
         if (edit) await api.deleteOutfit(edit.id);
         await loadAll();
         close();
+        if (onSaved) return onSaved();
         toast(edit ? '已更新這套' : '已存進收藏');
         ctl.tab = 'saved';
         renderOutfits(root, new URLSearchParams());
@@ -506,6 +517,7 @@ function openBuilder(root, edit = null) {
         h('div', h('span.eyebrow', '自己搭'), h('div.look-title', { style: { marginTop: '2px' } }, edit ? '編輯這套' : '搭一套新的')),
         h('button.btn.btn-icon.sheet-close', { onclick: close, 'aria-label': '關閉' }, icon('x'))),
       preview,
+      extra.length ? h('p.note.build-extra', t('同一類選太多件，先拿掉了：{names}', { names: extra.map((i) => tr(i.name)).join('、') })) : null,
       h('div.build-bar', nameIn, countEl),
       sections,
       h('div.build-actions', tryBtn, saveBtn),
